@@ -1,0 +1,682 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  RefreshControl,
+  Alert,
+  ActivityIndicator,
+  Modal,
+  Animated,
+} from 'react-native';
+import AppHeader from '../components/AppHeader';
+import InputField from '../components/InputField';
+import ChipSelector from '../components/ChipSelector';
+import PrimaryButton from '../components/PrimaryButton';
+import { fetchMyGroups, fetchGroups, searchGroups, createGroup, joinGroup } from '../services/api';
+import { validateGroupForm } from '../utils/validation';
+import { isGroupCreator, isGroupMember } from '../utils/groupHelpers';
+import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+
+const TABS = {
+  mine: 'mine',
+  discover: 'discover',
+};
+
+const MyGroupCard = ({ group, onPress, userId }) => {
+  const statusLabel = group.status === 'private' ? 'פרטית' : 'ציבורית';
+  const memberLabel = `${group.memberCount || group.members?.length || 0} חברים`;
+  const userIsCreator = isGroupCreator(group, userId);
+
+  return (
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.9}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.groupName}>{group.name}</Text>
+        {userIsCreator ? (
+          <View style={styles.creatorBadge}>
+            <Text style={styles.creatorText}>מנהל/ת</Text>
+          </View>
+        ) : (
+          <View style={styles.memberBadgeSmall}>
+            <Text style={styles.memberBadgeText}>חבר/ה</Text>
+          </View>
+        )}
+      </View>
+      <Text style={styles.groupDesc} numberOfLines={2}>
+        {group.description || 'אין תיאור'}
+      </Text>
+      <View style={styles.metaRow}>
+        <Text style={styles.meta}>{group.category}</Text>
+        <Text style={styles.meta}>·</Text>
+        <Text style={styles.meta}>{statusLabel}</Text>
+        <Text style={styles.meta}>·</Text>
+        <Text style={styles.meta}>{memberLabel}</Text>
+      </View>
+      <Text style={styles.tapHint}>לחץ/י לצפייה בקבוצה ←</Text>
+    </TouchableOpacity>
+  );
+};
+
+const DiscoverGroupCard = ({ group, onJoin, joining }) => {
+  const memberLabel = `${group.memberCount || group.members?.length || 0} חברים`;
+  const creatorName = group.creator?.name || 'משתמש';
+
+  return (
+    <View style={[styles.card, styles.discoverCard]}>
+      <View style={styles.discoverIconWrap}>
+        <Text style={styles.discoverIcon}>🌐</Text>
+      </View>
+      <View style={styles.cardHeader}>
+        <Text style={styles.groupName}>{group.name}</Text>
+        <View style={styles.publicBadge}>
+          <Text style={styles.publicBadgeText}>ציבורית</Text>
+        </View>
+      </View>
+      <Text style={styles.groupDesc} numberOfLines={2}>
+        {group.description || 'אין תיאור'}
+      </Text>
+      <View style={styles.metaRow}>
+        <Text style={styles.meta}>{group.category}</Text>
+        <Text style={styles.meta}>·</Text>
+        <Text style={styles.meta}>{memberLabel}</Text>
+        <Text style={styles.meta}>·</Text>
+        <Text style={styles.meta}>יוצר/ת: {creatorName}</Text>
+      </View>
+      <PrimaryButton
+        title="הצטרפות לקבוצה"
+        onPress={() => onJoin(group)}
+        loading={joining}
+        style={styles.joinBtn}
+      />
+    </View>
+  );
+};
+
+const SegmentControl = ({ activeTab, onChange }) => (
+  <View style={styles.segment}>
+    <TouchableOpacity
+      style={[styles.segmentBtn, activeTab === TABS.discover && styles.segmentBtnActive]}
+      onPress={() => onChange(TABS.discover)}
+      activeOpacity={0.85}
+    >
+      <Text style={[styles.segmentText, activeTab === TABS.discover && styles.segmentTextActive]}>
+        גילוי קבוצות
+      </Text>
+    </TouchableOpacity>
+    <TouchableOpacity
+      style={[styles.segmentBtn, activeTab === TABS.mine && styles.segmentBtnActive]}
+      onPress={() => onChange(TABS.mine)}
+      activeOpacity={0.85}
+    >
+      <Text style={[styles.segmentText, activeTab === TABS.mine && styles.segmentTextActive]}>
+        הקבוצות שלי
+      </Text>
+    </TouchableOpacity>
+  </View>
+);
+
+const SuccessToast = ({ visible, message, opacity }) => {
+  if (!visible) return null;
+  return (
+    <Animated.View style={[styles.toast, { opacity }]}>
+      <Text style={styles.toastIcon}>✓</Text>
+      <Text style={styles.toastText}>{message}</Text>
+    </Animated.View>
+  );
+};
+
+const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
+  const userId = user?.id || user?._id;
+  const [activeTab, setActiveTab] = useState(TABS.mine);
+  const [myGroups, setMyGroups] = useState([]);
+  const [discoverGroups, setDiscoverGroups] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [joiningId, setJoiningId] = useState(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: '',
+    description: '',
+    category: '',
+    status: 'public',
+  });
+  const [createErrors, setCreateErrors] = useState({});
+  const [creating, setCreating] = useState(false);
+  const [discoverFilters, setDiscoverFilters] = useState({ name: '', category: '' });
+  const [toast, setToast] = useState({ visible: false, message: '' });
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+
+  const showToast = (message) => {
+    setToast({ visible: true, message });
+    Animated.sequence([
+      Animated.timing(toastOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
+      Animated.delay(2200),
+      Animated.timing(toastOpacity, { toValue: 0, duration: 280, useNativeDriver: true }),
+    ]).start(() => setToast({ visible: false, message: '' }));
+  };
+
+  const loadMyGroups = useCallback(async () => {
+    const response = await fetchMyGroups();
+    if (response.success) setMyGroups(response.groups || []);
+    return response.groups || [];
+  }, []);
+
+  const loadDiscoverGroups = useCallback(async (filters = discoverFilters) => {
+    const hasFilters = filters.name.trim() || filters.category.trim();
+    const response = hasFilters
+      ? await searchGroups({
+          name: filters.name.trim() || undefined,
+          category: filters.category.trim() || undefined,
+          status: 'public',
+        })
+      : await fetchGroups();
+
+    if (response.success) {
+      const available = (response.groups || []).filter(
+        (g) => g.status === 'public' && !isGroupMember(g, userId)
+      );
+      setDiscoverGroups(available);
+    }
+  }, [discoverFilters, userId]);
+
+  const loadCurrentTab = useCallback(
+    async (tab = activeTab) => {
+      try {
+        if (tab === TABS.mine) {
+          await loadMyGroups();
+        } else {
+          await loadDiscoverGroups();
+        }
+      } catch (error) {
+        Alert.alert('שגיאה', error.response?.data?.message || 'לא ניתן לטעון קבוצות');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeTab, loadMyGroups, loadDiscoverGroups]
+  );
+
+  useEffect(() => {
+    setLoading(true);
+    loadCurrentTab(activeTab);
+  }, [activeTab]);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setLoading(true);
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadCurrentTab(activeTab);
+  };
+
+  const handleDiscoverSearch = () => {
+    setLoading(true);
+    loadDiscoverGroups(discoverFilters).finally(() => setLoading(false));
+  };
+
+  const handleJoin = async (group) => {
+    const groupId = group.id || group._id;
+    setJoiningId(groupId);
+    try {
+      const response = await joinGroup(groupId);
+      showToast(response.message || 'הצטרפת לקבוצה בהצלחה!');
+
+      setDiscoverGroups((prev) => prev.filter((g) => (g.id || g._id) !== groupId));
+      await loadMyGroups();
+
+      setTimeout(() => {
+        setActiveTab(TABS.mine);
+      }, 600);
+    } catch (error) {
+      Alert.alert('שגיאה', error.response?.data?.message || 'הצטרפות נכשלה');
+    } finally {
+      setJoiningId(null);
+    }
+  };
+
+  const handleCreate = async () => {
+    const errors = validateGroupForm(createForm);
+    setCreateErrors(errors);
+    if (Object.keys(errors).length) return;
+
+    setCreating(true);
+    try {
+      const response = await createGroup(createForm);
+      showToast(response.message || 'הקבוצה נוצרה בהצלחה!');
+      setShowCreate(false);
+      setCreateForm({ name: '', description: '', category: '', status: 'public' });
+      await loadMyGroups();
+      setActiveTab(TABS.mine);
+      if (response.group) onOpenGroup?.(response.group);
+    } catch (error) {
+      Alert.alert('שגיאה', error.response?.data?.message || 'יצירת קבוצה נכשלה');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const headerTitle = activeTab === TABS.mine ? 'הקבוצות שלי' : 'גילוי קבוצות';
+  const list = activeTab === TABS.mine ? myGroups : discoverGroups;
+
+  return (
+    <View style={styles.container}>
+      <AppHeader title={headerTitle} user={user} onLogout={onLogout} onOpenProfile={onOpenProfile} compact />
+
+      <View style={styles.segmentWrap}>
+        <SegmentControl activeTab={activeTab} onChange={handleTabChange} />
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+      >
+        {activeTab === TABS.mine ? (
+          <>
+            <PrimaryButton
+              title="צור קבוצה חדשה"
+              onPress={() => setShowCreate(true)}
+              style={styles.createBtn}
+            />
+            <Text style={styles.sectionHint}>
+              קבוצות שיצרת או שהצטרפת אליהן
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.sectionHint}>
+              גלה קבוצות ציבוריות חדשות והצטרף אליהן בלחיצה
+            </Text>
+            <View style={styles.searchCard}>
+              <Text style={styles.searchTitle}>חיפוש בקבוצות</Text>
+              <InputField
+                label="שם קבוצה"
+                value={discoverFilters.name}
+                onChangeText={(v) => setDiscoverFilters((f) => ({ ...f, name: v }))}
+                placeholder="חפש לפי שם..."
+              />
+              <InputField
+                label="קטגוריה"
+                value={discoverFilters.category}
+                onChangeText={(v) => setDiscoverFilters((f) => ({ ...f, category: v }))}
+                placeholder="למשל: מתמטיקה, מדעי המחשב..."
+              />
+              <PrimaryButton title="חפש" onPress={handleDiscoverSearch} />
+              <PrimaryButton
+                title="הצג הכל"
+                variant="secondary"
+                onPress={() => {
+                  setDiscoverFilters({ name: '', category: '' });
+                  setLoading(true);
+                  loadDiscoverGroups({ name: '', category: '' }).finally(() => setLoading(false));
+                }}
+              />
+            </View>
+          </>
+        )}
+
+        {loading ? (
+          <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />
+        ) : list.length === 0 ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyIcon}>{activeTab === TABS.mine ? '👥' : '🔍'}</Text>
+            <Text style={styles.emptyTitle}>
+              {activeTab === TABS.mine ? 'אין לך קבוצות עדיין' : 'לא נמצאו קבוצות חדשות'}
+            </Text>
+            <Text style={styles.emptyText}>
+              {activeTab === TABS.mine
+                ? 'צור קבוצה חדשה או עבור/י ל"גילוי קבוצות" כדי למצוא קבוצות להצטרפות'
+                : 'נסה/י לשנות את החיפוש, או שכל הקבוצות הציבוריות כבר ב"הקבוצות שלי"'}
+            </Text>
+            {activeTab === TABS.mine ? (
+              <TouchableOpacity
+                style={styles.discoverLink}
+                onPress={() => handleTabChange(TABS.discover)}
+              >
+                <Text style={styles.discoverLinkText}>עבור לגילוי קבוצות ←</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : activeTab === TABS.mine ? (
+          myGroups.map((group) => (
+            <MyGroupCard
+              key={group.id || group._id}
+              group={group}
+              userId={userId}
+              onPress={() => onOpenGroup(group)}
+            />
+          ))
+        ) : (
+          discoverGroups.map((group) => (
+            <DiscoverGroupCard
+              key={group.id || group._id}
+              group={group}
+              onJoin={handleJoin}
+              joining={joiningId === (group.id || group._id)}
+            />
+          ))
+        )}
+      </ScrollView>
+
+      <SuccessToast visible={toast.visible} message={toast.message} opacity={toastOpacity} />
+
+      <Modal visible={showCreate} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <ScrollView contentContainerStyle={styles.modalScroll}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>יצירת קבוצה חדשה</Text>
+              <Text style={styles.modalSubtitle}>
+                בעת יצירת הקבוצה, תהיה/י מנהל/ת הקבוצה באופן אוטומטי
+              </Text>
+
+              <InputField
+                label="שם הקבוצה"
+                value={createForm.name}
+                onChangeText={(v) => setCreateForm((f) => ({ ...f, name: v }))}
+                placeholder="שם הקבוצה"
+                error={createErrors.name}
+              />
+              <InputField
+                label="תיאור"
+                value={createForm.description}
+                onChangeText={(v) => setCreateForm((f) => ({ ...f, description: v }))}
+                placeholder="תאר את הקבוצה..."
+                multiline
+                numberOfLines={3}
+              />
+              <InputField
+                label="קטגוריה"
+                value={createForm.category}
+                onChangeText={(v) => setCreateForm((f) => ({ ...f, category: v }))}
+                placeholder="למשל: פיזיקה, היסטוריה..."
+                error={createErrors.category}
+              />
+              <ChipSelector
+                label="סוג קבוצה"
+                options={[
+                  { value: 'public', label: 'ציבורית' },
+                  { value: 'private', label: 'פרטית' },
+                ]}
+                value={createForm.status}
+                onChange={(v) => setCreateForm((f) => ({ ...f, status: v }))}
+              />
+
+              <PrimaryButton title="צור קבוצה" onPress={handleCreate} loading={creating} />
+              <PrimaryButton
+                title="ביטול"
+                onPress={() => setShowCreate(false)}
+                variant="secondary"
+              />
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  segmentWrap: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  segment: {
+    flexDirection: 'row-reverse',
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.lg,
+    padding: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+  },
+  segmentBtnActive: {
+    backgroundColor: COLORS.white,
+    ...SHADOW.card,
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    writingDirection: 'rtl',
+  },
+  segmentTextActive: {
+    color: COLORS.primary,
+    fontWeight: '800',
+  },
+  scroll: { flex: 1 },
+  content: { padding: SPACING.md, paddingBottom: SPACING.xl },
+  createBtn: { marginBottom: SPACING.sm },
+  sectionHint: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: SPACING.md,
+    lineHeight: 20,
+  },
+  searchCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    ...SHADOW.card,
+  },
+  searchTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: SPACING.sm,
+  },
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    ...SHADOW.card,
+  },
+  discoverCard: {
+    borderWidth: 1,
+    borderColor: '#E7F3FF',
+  },
+  discoverIconWrap: {
+    position: 'absolute',
+    top: SPACING.md,
+    left: SPACING.md,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E7F3FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discoverIcon: { fontSize: 18 },
+  cardHeader: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.xs,
+    paddingLeft: 44,
+  },
+  groupName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    flex: 1,
+  },
+  creatorBadge: {
+    backgroundColor: '#E7F3FF',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginRight: SPACING.sm,
+  },
+  creatorText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+    writingDirection: 'rtl',
+  },
+  publicBadge: {
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginRight: SPACING.sm,
+  },
+  publicBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.success,
+    writingDirection: 'rtl',
+  },
+  memberBadgeSmall: {
+    backgroundColor: COLORS.background,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginRight: SPACING.sm,
+  },
+  memberBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    writingDirection: 'rtl',
+  },
+  groupDesc: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    lineHeight: 20,
+    marginBottom: SPACING.sm,
+  },
+  metaRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: SPACING.xs,
+  },
+  meta: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    writingDirection: 'rtl',
+  },
+  tapHint: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '600',
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: SPACING.xs,
+  },
+  joinBtn: { marginTop: SPACING.sm },
+  loader: { marginTop: SPACING.xl },
+  empty: {
+    alignItems: 'center',
+    padding: SPACING.xl,
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.lg,
+    ...SHADOW.card,
+  },
+  emptyIcon: { fontSize: 48, marginBottom: SPACING.md },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    writingDirection: 'rtl',
+    marginBottom: SPACING.sm,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    lineHeight: 22,
+  },
+  discoverLink: {
+    marginTop: SPACING.md,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  discoverLinkText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.primary,
+    writingDirection: 'rtl',
+  },
+  toast: {
+    position: 'absolute',
+    bottom: SPACING.xl,
+    left: SPACING.md,
+    right: SPACING.md,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    backgroundColor: COLORS.success,
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    ...SHADOW.button,
+    zIndex: 999,
+  },
+  toastIcon: {
+    fontSize: 20,
+    color: COLORS.white,
+    fontWeight: '800',
+    marginLeft: SPACING.sm,
+  },
+  toastText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.white,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: SPACING.md,
+  },
+  modalScroll: { flexGrow: 1, justifyContent: 'center' },
+  modalCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.lg,
+    ...SHADOW.card,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: COLORS.text,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: SPACING.xs,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: SPACING.lg,
+    lineHeight: 20,
+  },
+});
+
+export default GroupsListScreen;

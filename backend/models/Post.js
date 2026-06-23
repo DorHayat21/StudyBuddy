@@ -1,0 +1,127 @@
+const mongoose = require('mongoose');
+
+const commentSchema = new mongoose.Schema(
+  {
+    content: {
+      type: String,
+      required: [true, 'תוכן תגובה הוא שדה חובה'],
+      trim: true,
+      maxlength: [1000, 'התגובה ארוכה מדי'],
+    },
+    creator: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
+const postSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'כותרת הפוסט היא שדה חובה'],
+      trim: true,
+      minlength: [2, 'הכותרת קצרה מדי'],
+      maxlength: [200, 'הכותרת ארוכה מדי'],
+    },
+    content: {
+      type: String,
+      required: [true, 'תוכן הפוסט הוא שדה חובה'],
+      trim: true,
+      minlength: [2, 'התוכן קצר מדי'],
+    },
+    type: {
+      type: String,
+      enum: {
+        values: ['question', 'summary', 'exam_prep'],
+        message: 'סוג פוסט לא חוקי',
+      },
+      required: [true, 'סוג פוסט הוא שדה חובה'],
+    },
+    attachmentUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    attachmentType: {
+      type: String,
+      enum: ['', 'image', 'pdf', 'video', 'link'],
+      default: '',
+    },
+    comments: [commentSchema],
+    likes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
+    creator: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    group: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Group',
+      required: true,
+    },
+  },
+  { timestamps: true }
+);
+
+const refId = (ref) => {
+  if (!ref) return null;
+  if (typeof ref === 'object' && ref._id) return ref._id.toString();
+  return ref.toString();
+};
+
+const mapCreator = (creator) => {
+  if (!creator) return null;
+  if (typeof creator === 'object' && creator.name) {
+    return {
+      id: creator._id || creator.id,
+      name: creator.name,
+      profilePicture: creator.profilePicture || '',
+    };
+  }
+  return creator;
+};
+
+const mapComment = (comment) => ({
+  id: comment._id,
+  content: comment.content,
+  createdAt: comment.createdAt,
+  creator: mapCreator(comment.creator),
+});
+
+postSchema.methods.toSafeObject = function toSafeObject(currentUserId) {
+  const attachmentUrl =
+    this.attachmentUrl || this.videoUrl || this.linkUrl || '';
+  const uid = currentUserId ? currentUserId.toString() : null;
+
+  return {
+    id: this._id,
+    title: this.title,
+    content: this.content,
+    type: this.type,
+    attachmentUrl,
+    attachmentType: this.attachmentType || '',
+    comments: (this.comments || []).map(mapComment),
+    likesCount: this.likes?.length || 0,
+    likedByMe: uid
+      ? (this.likes || []).some((likeId) => refId(likeId) === uid)
+      : false,
+    creator: mapCreator(this.creator),
+    group: this.group,
+    createdAt: this.createdAt,
+    updatedAt: this.updatedAt,
+  };
+};
+
+module.exports = mongoose.model('Post', postSchema);
