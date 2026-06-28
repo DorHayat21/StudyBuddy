@@ -14,7 +14,7 @@ import PostCard from '../components/PostCard';
 import EditPostModal from '../components/EditPostModal';
 import UserAvatar from '../components/UserAvatar';
 import { fetchFeed, deletePost, updatePost, addComment, toggleLike } from '../services/api';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, FONT_FAMILY, RADIUS, SHADOW, SPACING } from '../constants/theme';
 
 const FeedScreen = ({
   user,
@@ -141,29 +141,18 @@ const FeedScreen = ({
   return (
     <View style={styles.container}>
       <AppHeader
-        title="פיד"
         user={user}
         onLogout={onLogout}
         onOpenProfile={onOpenProfile}
+        onSearchPress={onOpenSearch}
         compact
       />
 
-      <View style={styles.searchSection}>
-        <TouchableOpacity
-          style={styles.searchBar}
-          onPress={onOpenSearch}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.searchIcon}>🔍</Text>
-          <Text style={styles.searchPlaceholder}>חיפוש מתקדם בפוסטים...</Text>
-        </TouchableOpacity>
-      </View>
-
       {searchActive ? (
         <View style={styles.searchBanner}>
-          <Text style={styles.searchBannerText}>📋 מציג תוצאות חיפוש</Text>
+          <Text style={styles.searchBannerText}>מציג תוצאות חיפוש</Text>
           <TouchableOpacity onPress={onClearSearch} activeOpacity={0.7}>
-            <Text style={styles.clearSearch}>אפס ✕</Text>
+            <Text style={styles.clearSearch}>נקה</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -179,7 +168,7 @@ const FeedScreen = ({
           <View style={styles.welcomeStrip}>
             <UserAvatar name={user?.name} profilePicture={user?.profilePicture} size={40} />
             <View style={styles.welcomeText}>
-              <Text style={styles.welcomeTitle}>שלום, {user?.name?.split(' ')[0] || 'חבר/ה'}! 👋</Text>
+              <Text style={styles.welcomeTitle}>שלום, {user?.name?.split(' ')[0] || 'חבר/ה'}</Text>
               <Text style={styles.welcomeSub}>
                 {user?.major ? `חוג: ${user.major}` : 'מה חדש בקבוצות שלך?'}
               </Text>
@@ -191,7 +180,6 @@ const FeedScreen = ({
           <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />
         ) : displayPosts.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>📚</Text>
             <Text style={styles.emptyTitle}>אין פוסטים להצגה</Text>
             <Text style={styles.emptyText}>
               הצטרף/י לקבוצות לימוד ופרסם/י תוכן — כאן יופיעו הפוסטים הכי חמים!
@@ -226,77 +214,56 @@ const FeedScreen = ({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  searchSection: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
-  },
-  searchBar: {
-    flexDirection: 'row-reverse',
-    alignItems: 'center',
-    backgroundColor: COLORS.searchBg,
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOW.search,
-    gap: SPACING.sm,
-  },
-  searchIcon: { fontSize: 16 },
-  searchPlaceholder: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-    fontWeight: '500',
-  },
-  scroll: { flex: 1 },
-  content: { padding: SPACING.md, paddingBottom: SPACING.xl },
   searchBanner: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#EDE9FE',
+    backgroundColor: 'rgba(151, 231, 245, 0.35)',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#DDD6FE',
+    borderBottomColor: COLORS.border,
   },
   searchBannerText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.purple,
+    fontWeight: '600',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   clearSearch: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     color: COLORS.error,
     writingDirection: 'rtl',
+  },
+  scroll: { flex: 1 },
+  content: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xxl,
+    maxWidth: 760,
+    width: '100%',
+    alignSelf: 'center',
   },
   welcomeStrip: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
     marginBottom: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    gap: SPACING.sm,
+    gap: SPACING.md,
     ...SHADOW.card,
   },
   welcomeText: { flex: 1 },
   welcomeTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
   welcomeSub: {
     fontSize: 13,
@@ -310,16 +277,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SPACING.xl,
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.card,
     marginTop: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
     ...SHADOW.card,
   },
-  emptyIcon: { fontSize: 52, marginBottom: SPACING.md },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '600',
     color: COLORS.text,
     writingDirection: 'rtl',
     marginBottom: SPACING.sm,

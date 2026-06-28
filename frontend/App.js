@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   loadingText: {
-    fontSize: 18,
+    fontSize: 16,
     color: COLORS.textSecondary,
     writingDirection: 'rtl',
   },

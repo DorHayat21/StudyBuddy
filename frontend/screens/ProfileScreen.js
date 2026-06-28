@@ -10,25 +10,37 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { BarChart } from 'react-native-chart-kit';
+import AppHeader from '../components/AppHeader';
 import UserAvatar from '../components/UserAvatar';
 import EditProfileModal from '../components/EditProfileModal';
 import PrimaryButton from '../components/PrimaryButton';
 import { fetchCurrentUser, updateProfile, fetchProfileStats } from '../services/api';
 import { saveUser } from '../services/authStorage';
 import { formatRelativeTimeHebrew } from '../utils/time';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, FONT_FAMILY, RADIUS, SHADOW, SPACING, TYPOGRAPHY } from '../constants/theme';
+
+const CHART_LABEL_STYLE = {
+  fontSize: 11,
+  fontWeight: '700',
+  ...(FONT_FAMILY ? { fontFamily: FONT_FAMILY } : {}),
+};
 
 const CHART_CONFIG = {
   backgroundColor: COLORS.white,
   backgroundGradientFrom: COLORS.white,
   backgroundGradientTo: COLORS.white,
   decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(24, 119, 242, ${opacity})`,
-  labelColor: (opacity = 1) => `rgba(15, 23, 42, ${opacity})`,
+  color: (opacity = 1) => `rgba(1, 55, 125, ${opacity})`,
+  labelColor: (opacity = 1) => `rgba(31, 41, 55, ${opacity})`,
   barPercentage: 0.65,
   propsForBackgroundLines: { stroke: COLORS.borderLight },
-  propsForLabels: { fontSize: 11, fontWeight: '700' },
+  propsForLabels: CHART_LABEL_STYLE,
+  propsForVerticalLabels: CHART_LABEL_STYLE,
+  propsForHorizontalLabels: CHART_LABEL_STYLE,
+  propsForTopLabels: CHART_LABEL_STYLE,
 };
+
+const PROFILE_CONTENT_MAX_WIDTH = 720;
 
 const PersonalImpactChart = ({ stats, loading, chartWidth }) => {
   if (loading) {
@@ -44,26 +56,36 @@ const PersonalImpactChart = ({ stats, loading, chartWidth }) => {
     return <Text style={styles.chartEmpty}>לא ניתן לטעון סטטיסטיקות</Text>;
   }
 
-  const { postsCreated, likesReceived, commentsAuthored } = stats;
-  const hasData = postsCreated + likesReceived + commentsAuthored > 0;
-  const maxVal = Math.max(postsCreated, likesReceived, commentsAuthored, 1);
+  const posts = Number(stats.postsCreated) || 0;
+  const likes = Number(stats.likesReceived) || 0;
+  const comments = Number(stats.commentsAuthored) || 0;
+  const hasData = posts + likes + comments > 0;
+  const maxVal = Math.max(posts, likes, comments, 1);
+  const barChartWidth = Math.max(
+    Math.min(chartWidth, PROFILE_CONTENT_MAX_WIDTH) - SPACING.lg * 4,
+    300
+  );
+  const chartData = {
+    labels: ['הפוסטים שלי', 'לייקים שצברתי', 'תגובות שרשמתי'],
+    datasets: [{ data: [posts, likes, comments] }],
+  };
 
   return (
     <View style={styles.analyticsCard}>
-      <Text style={styles.analyticsTitle}>📊 ההשפעה האקדמית שלי</Text>
+      <Text style={styles.analyticsTitle}>ההשפעה האקדמית שלי</Text>
       <Text style={styles.analyticsSubtitle}>סיכום הפעילות שלך ב-StudyBuddy</Text>
 
       <View style={styles.statPills}>
-        <View style={[styles.statPill, { backgroundColor: '#DBEAFE' }]}>
-          <Text style={[styles.statPillValue, { color: COLORS.primary }]}>{postsCreated}</Text>
+        <View style={[styles.statPill, { backgroundColor: COLORS.statBlueBg }]}>
+          <Text style={[styles.statPillValue, { color: COLORS.primary }]}>{posts}</Text>
           <Text style={styles.statPillLabel}>פוסטים</Text>
         </View>
-        <View style={[styles.statPill, { backgroundColor: '#EDE9FE' }]}>
-          <Text style={[styles.statPillValue, { color: COLORS.purple }]}>{likesReceived}</Text>
+        <View style={[styles.statPill, { backgroundColor: COLORS.statPurpleBg }]}>
+          <Text style={[styles.statPillValue, { color: COLORS.purple }]}>{likes}</Text>
           <Text style={styles.statPillLabel}>לייקים</Text>
         </View>
-        <View style={[styles.statPill, { backgroundColor: '#D1FAE5' }]}>
-          <Text style={[styles.statPillValue, { color: COLORS.emerald }]}>{commentsAuthored}</Text>
+        <View style={[styles.statPill, { backgroundColor: COLORS.statGreenBg }]}>
+          <Text style={[styles.statPillValue, { color: COLORS.emerald }]}>{comments}</Text>
           <Text style={styles.statPillLabel}>תגובות</Text>
         </View>
       </View>
@@ -71,11 +93,8 @@ const PersonalImpactChart = ({ stats, loading, chartWidth }) => {
       {hasData ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <BarChart
-            data={{
-              labels: ['הפוסטים שלי', 'לייקים שצברתי', 'תגובות שרשמתי'],
-              datasets: [{ data: [postsCreated, likesReceived, commentsAuthored] }],
-            }}
-            width={Math.max(chartWidth - SPACING.md * 2, 320)}
+            data={chartData}
+            width={barChartWidth}
             height={220}
             yAxisLabel=""
             yAxisSuffix=""
@@ -90,7 +109,6 @@ const PersonalImpactChart = ({ stats, loading, chartWidth }) => {
         </ScrollView>
       ) : (
         <View style={styles.emptyChart}>
-          <Text style={styles.emptyChartEmoji}>🚀</Text>
           <Text style={styles.emptyChartText}>
             עדיין אין נתונים — פרסם/י פוסט ראשון והתחיל/י לצבור השפעה!
           </Text>
@@ -100,9 +118,9 @@ const PersonalImpactChart = ({ stats, loading, chartWidth }) => {
       {hasData ? (
         <View style={styles.progressSection}>
           {[
-            { label: 'הפוסטים שלי', value: postsCreated, color: COLORS.primary },
-            { label: 'לייקים שצברתי', value: likesReceived, color: COLORS.purple },
-            { label: 'תגובות שרשמתי', value: commentsAuthored, color: COLORS.emerald },
+            { label: 'הפוסטים שלי', value: posts, color: COLORS.primary },
+            { label: 'לייקים שצברתי', value: likes, color: COLORS.purple },
+            { label: 'תגובות שרשמתי', value: comments, color: COLORS.emerald },
           ].map((item) => (
             <View key={item.label} style={styles.progressRow}>
               <Text style={styles.progressLabel}>{item.label}</Text>
@@ -204,34 +222,28 @@ const ProfileScreen = ({ user, onUserUpdate, onLogout }) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.hero}>
-        <View style={styles.heroGradient}>
-          <Text style={styles.heroTitle}>הפרופיל שלי 🎓</Text>
-          <Text style={styles.heroSubtitle}>StudyBuddy — הרשת החברתית האקדמית שלך</Text>
-        </View>
-      </View>
+      <AppHeader user={profile} onLogout={onLogout} compact />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.profileCard}>
-          <View style={styles.avatarWrap}>
+          <View style={styles.profileTop}>
             <UserAvatar
               name={profile?.name}
               profilePicture={profile?.profilePicture}
-              size={108}
+              size={80}
               style={styles.avatar}
             />
           </View>
 
           <Text style={styles.name}>{profile?.name || 'משתמש'}</Text>
+          <Text style={styles.email}>{profile?.email}</Text>
           {profile?.major ? (
             <View style={styles.majorBadge}>
-              <Text style={styles.majorText}>📚 {profile.major}</Text>
+              <Text style={styles.majorText}>{profile.major}</Text>
             </View>
           ) : (
             <Text style={styles.noMajor}>הוסף/י חוג לימוד בעריכת הפרופיל</Text>
           )}
-
-          <Text style={styles.email}>{profile?.email}</Text>
 
           {profile?.bio ? (
             <View style={styles.bioBox}>
@@ -248,7 +260,7 @@ const ProfileScreen = ({ user, onUserUpdate, onLogout }) => {
             <Text style={styles.memberSince}>חבר/ה מאז {memberSince}</Text>
           ) : null}
 
-          <PrimaryButton title="✏️ ערוך פרופיל" onPress={() => setEditOpen(true)} />
+          <PrimaryButton title="ערוך פרופיל" onPress={() => setEditOpen(true)} style={styles.editButton} />
 
           {onLogout ? (
             <TouchableOpacity style={styles.logoutBtn} onPress={onLogout} activeOpacity={0.7}>
@@ -280,64 +292,50 @@ const ProfileScreen = ({ user, onUserUpdate, onLogout }) => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: {
-    backgroundColor: COLORS.primary,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.xl + 40,
-    paddingHorizontal: SPACING.md,
-  },
-  heroGradient: { alignItems: 'center' },
-  heroTitle: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: COLORS.white,
-    writingDirection: 'rtl',
-    marginBottom: SPACING.xs,
-  },
-  heroSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.85)',
-    writingDirection: 'rtl',
-    textAlign: 'center',
-  },
   content: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xl,
-    marginTop: -40,
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xxl,
+    maxWidth: 720,
+    width: '100%',
+    alignSelf: 'center',
   },
   profileCard: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.card,
     padding: SPACING.lg,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: COLORS.border,
     ...SHADOW.card,
   },
-  avatarWrap: { marginTop: -60, marginBottom: SPACING.md },
+  profileTop: {
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
   avatar: {
-    borderWidth: 5,
-    borderColor: COLORS.white,
-    ...SHADOW.card,
+    borderWidth: 3,
+    borderColor: COLORS.border,
   },
   name: {
     fontSize: 24,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontWeight: '700',
+    color: COLORS.text,
     writingDirection: 'rtl',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
+    textAlign: 'center',
+    fontFamily: FONT_FAMILY,
   },
   majorBadge: {
     backgroundColor: COLORS.groupBadgeBg,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: RADIUS.pill,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.md,
   },
   majorText: {
     fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.purple,
+    fontWeight: '600',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   noMajor: {
@@ -350,13 +348,14 @@ const styles = StyleSheet.create({
   email: {
     fontSize: 14,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
     writingDirection: 'rtl',
+    textAlign: 'center',
   },
   bioBox: {
     width: '100%',
-    backgroundColor: COLORS.backgroundAlt,
-    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xl,
     padding: SPACING.md,
     marginBottom: SPACING.md,
     borderWidth: 1,
@@ -364,7 +363,7 @@ const styles = StyleSheet.create({
   },
   bioLabel: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     color: COLORS.textSecondary,
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -391,6 +390,9 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     marginBottom: SPACING.md,
   },
+  editButton: {
+    width: '100%',
+  },
   logoutBtn: { marginTop: SPACING.sm, paddingVertical: SPACING.sm },
   logoutText: {
     color: COLORS.error,
@@ -400,23 +402,22 @@ const styles = StyleSheet.create({
   },
   analyticsCard: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
     marginTop: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
     ...SHADOW.card,
   },
   analyticsTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    ...TYPOGRAPHY.h3,
+    fontSize: 20,
     textAlign: 'right',
     writingDirection: 'rtl',
     marginBottom: SPACING.xs,
   },
   analyticsSubtitle: {
-    fontSize: 13,
+    ...TYPOGRAPHY.bodySm,
     color: COLORS.textSecondary,
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -429,31 +430,37 @@ const styles = StyleSheet.create({
   },
   statPill: {
     flex: 1,
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm,
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
   },
-  statPillValue: { fontSize: 22, fontWeight: '900' },
-  statPillLabel: {
-    fontSize: 11,
+  statPillValue: {
+    fontSize: 20,
     fontWeight: '700',
-    color: COLORS.textSecondary,
-    writingDirection: 'rtl',
-    marginTop: 2,
+    fontFamily: FONT_FAMILY,
+  },
+  statPillLabel: {
+    ...TYPOGRAPHY.caption,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
   },
   chartLoading: {
     alignItems: 'center',
     paddingVertical: SPACING.xl,
     marginTop: SPACING.md,
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xxl,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...SHADOW.card,
   },
   chartLoadingText: {
+    ...TYPOGRAPHY.caption,
     marginTop: SPACING.sm,
-    fontSize: 13,
-    color: COLORS.textSecondary,
     writingDirection: 'rtl',
   },
   chartEmpty: {
@@ -469,11 +476,11 @@ const styles = StyleSheet.create({
   emptyChart: {
     alignItems: 'center',
     padding: SPACING.lg,
-    backgroundColor: COLORS.backgroundAlt,
-    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xl,
   },
-  emptyChartEmoji: { fontSize: 36, marginBottom: SPACING.sm },
   emptyChartText: {
+    ...TYPOGRAPHY.bodySm,
     fontSize: 14,
     color: COLORS.textSecondary,
     textAlign: 'center',
@@ -487,6 +494,7 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   progressLabel: {
+    ...TYPOGRAPHY.caption,
     width: 110,
     fontSize: 12,
     fontWeight: '700',
@@ -506,9 +514,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   progressValue: {
+    ...TYPOGRAPHY.caption,
     width: 28,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '600',
     textAlign: 'left',
   },
   updatedAt: {

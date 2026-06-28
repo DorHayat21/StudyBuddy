@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import UserAvatar from './UserAvatar';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { STUDYBUDDY_LOGO_ICON } from '../constants/branding';
+import { COLORS, FONT_FAMILY, RADIUS, SPACING } from '../constants/theme';
 
 const AppHeader = ({
   title,
@@ -15,50 +16,65 @@ const AppHeader = ({
   compact = false,
 }) => {
   const displayName = user?.name || userName;
+  const showLogo = !onBack;
 
   return (
     <View style={[styles.header, compact && styles.headerCompact]}>
-      <View style={styles.left}>
-        {onBack ? (
-          <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
-            <Text style={styles.backText}>→ חזרה</Text>
-          </TouchableOpacity>
-        ) : (
-          <Text style={styles.logo}>StudyBuddy 🎓</Text>
-        )}
-      </View>
-
-      {title ? (
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
+      {showLogo ? (
+        <View style={styles.brandSection}>
+          <Image
+            source={STUDYBUDDY_LOGO_ICON}
+            style={styles.brandIcon}
+            resizeMode="contain"
+            accessibilityLabel="StudyBuddy"
+          />
+          <Text style={styles.brandText}>StudyBuddy</Text>
+        </View>
       ) : (
-        <View style={styles.titleSpacer} />
+        <View style={styles.detailSection}>
+          <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
+            <Text style={styles.backText}>חזרה</Text>
+          </TouchableOpacity>
+          {title ? (
+            <Text style={styles.detailTitle} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : null}
+        </View>
       )}
 
-      <View style={styles.right}>
+      {onSearchPress ? (
+        <TouchableOpacity
+          style={styles.searchSlot}
+          onPress={onSearchPress}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.searchIcon}>⌕</Text>
+          <Text style={styles.searchPlaceholder}>חיפוש בפוסטים...</Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.searchSpacer} />
+      )}
+
+      <View style={styles.actionsSection}>
         {onOpenProfile && user ? (
           <TouchableOpacity onPress={onOpenProfile} style={styles.profileBtn} activeOpacity={0.8}>
             <UserAvatar
               name={displayName}
               profilePicture={user.profilePicture}
               size={34}
+              style={styles.headerAvatar}
             />
           </TouchableOpacity>
         ) : null}
         {onSettingsPress ? (
-          <TouchableOpacity onPress={onSettingsPress} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={styles.iconEmoji}>⚙️</Text>
-          </TouchableOpacity>
-        ) : null}
-        {onSearchPress ? (
-          <TouchableOpacity onPress={onSearchPress} style={styles.iconBtn} activeOpacity={0.7}>
-            <Text style={styles.iconEmoji}>🔍</Text>
+          <TouchableOpacity onPress={onSettingsPress} style={styles.ghostBtn} activeOpacity={0.7}>
+            <Text style={styles.ghostBtnText}>הגדרות</Text>
           </TouchableOpacity>
         ) : null}
         {onLogout ? (
-          <TouchableOpacity onPress={onLogout} style={styles.logoutBtn} activeOpacity={0.7}>
-            <Text style={styles.logoutText}>יציאה</Text>
+          <TouchableOpacity onPress={onLogout} style={styles.ghostBtn} activeOpacity={0.7}>
+            <Text style={styles.ghostBtnText}>יציאה</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -68,79 +84,121 @@ const AppHeader = ({
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: COLORS.headerBg,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    minHeight: 72,
+    width: '100%',
+    gap: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
-    ...SHADOW.card,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   headerCompact: {
-    paddingVertical: SPACING.sm + 2,
+    minHeight: 70,
+    paddingVertical: 12,
   },
-  left: { minWidth: 100 },
-  logo: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.primary,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: COLORS.text,
-    writingDirection: 'rtl',
-    flex: 1,
-    textAlign: 'center',
-    marginHorizontal: SPACING.xs,
-  },
-  titleSpacer: { flex: 1 },
-  right: {
-    flexDirection: 'row-reverse',
+  brandSection: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    minWidth: 100,
-    justifyContent: 'flex-start',
+    flexShrink: 0,
+  },
+  brandIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.sm,
+  },
+  brandText: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.white,
+    letterSpacing: 0.2,
+    fontFamily: FONT_FAMILY,
+  },
+  detailSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    flexShrink: 1,
+    maxWidth: '40%',
+  },
+  detailTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
+    writingDirection: 'rtl',
+    flexShrink: 1,
+    fontFamily: FONT_FAMILY,
+  },
+  searchSlot: {
+    flex: 1,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    gap: SPACING.sm,
+    maxWidth: 420,
+    minWidth: 120,
+  },
+  searchSpacer: {
+    flex: 1,
+  },
+  searchIcon: {
+    fontSize: 18,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  searchPlaceholder: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.textMuted,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
+  },
+  actionsSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    flexShrink: 0,
   },
   profileBtn: {
     borderRadius: RADIUS.full,
     borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderColor: 'rgba(255,255,255,0.85)',
     padding: 1,
   },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.searchBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  headerAvatar: {
+    borderColor: 'transparent',
+    backgroundColor: 'rgba(255,255,255,0.15)',
   },
-  iconEmoji: { fontSize: 16 },
-  logoutBtn: {
-    backgroundColor: COLORS.backgroundAlt,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
-    borderRadius: RADIUS.pill,
+  ghostBtn: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
-  logoutText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
+  ghostBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.white,
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
   backBtn: { paddingVertical: 4 },
   backText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.primary,
+    fontWeight: '600',
+    color: COLORS.cyan,
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
 });
 

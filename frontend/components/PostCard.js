@@ -9,7 +9,7 @@ import {
   Animated,
   Platform,
 } from 'react-native';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, FONT_FAMILY, RADIUS, SHADOW, SPACING, webTransition } from '../constants/theme';
 import { POST_TYPE_LABELS } from '../utils/validation';
 import { canEditPost, canDeletePost, getRefId } from '../utils/groupHelpers';
 import { formatRelativeTimeHebrew } from '../utils/time';
@@ -17,9 +17,9 @@ import UserAvatar from './UserAvatar';
 import MediaPreview from './MediaPreview';
 
 const TYPE_COLORS = {
-  question: { bg: '#DBEAFE', text: '#1D4ED8' },
-  summary: { bg: '#D1FAE5', text: '#059669' },
-  exam_prep: { bg: '#FEE2E2', text: '#DC2626' },
+  question: { bg: 'rgba(0, 157, 209, 0.12)', text: '#01377D' },
+  summary: { bg: 'rgba(38, 177, 112, 0.12)', text: '#26B170' },
+  exam_prep: { bg: 'rgba(220, 76, 76, 0.1)', text: '#DC4C4C' },
 };
 
 const CommentRow = ({ comment }) => {
@@ -191,7 +191,7 @@ const PostCard = ({
                 { transform: [{ scale: likeScale }] },
               ]}
             >
-              {localLiked ? '👍 אהבתי' : '👍 לייק'}
+              {localLiked ? 'אהבתי' : 'לייק'}
             </Animated.Text>
           )}
         </TouchableOpacity>
@@ -202,7 +202,7 @@ const PostCard = ({
           activeOpacity={0.7}
         >
           <Text style={styles.interactionText}>
-            💬 תגובה {comments.length > 0 ? `(${comments.length})` : ''}
+            תגובה {comments.length > 0 ? `(${comments.length})` : ''}
           </Text>
         </TouchableOpacity>
       </View>
@@ -210,7 +210,7 @@ const PostCard = ({
       {commentsOpen ? (
         <View style={styles.commentsSection}>
           {comments.length === 0 ? (
-            <Text style={styles.noComments}>אין תגובות עדיין — היה/י הראשון/ה! 🚀</Text>
+            <Text style={styles.noComments}>אין תגובות עדיין — היה/י הראשון/ה</Text>
           ) : (
             comments.map((c) => (
               <CommentRow
@@ -253,12 +253,12 @@ const PostCard = ({
         <View style={styles.manageActions}>
           {showEdit ? (
             <TouchableOpacity style={styles.manageBtn} onPress={() => onEdit?.(post)} activeOpacity={0.7}>
-              <Text style={styles.editText}>✏️ ערוך</Text>
+              <Text style={styles.editText}>ערוך</Text>
             </TouchableOpacity>
           ) : null}
           {showDelete ? (
             <TouchableOpacity style={styles.manageBtn} onPress={() => onDelete?.(post)} activeOpacity={0.7}>
-              <Text style={styles.deleteText}>🗑️ מחק</Text>
+              <Text style={styles.deleteText}>מחק</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -270,32 +270,30 @@ const PostCard = ({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.card,
     marginBottom: SPACING.md,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
     ...SHADOW.card,
-    ...(Platform.OS === 'web'
-      ? { transitionProperty: 'box-shadow, transform', transitionDuration: '0.2s' }
-      : {}),
+    ...webTransition(),
   },
   cardPressed: {
+    borderColor: COLORS.secondary,
     ...SHADOW.cardHover,
-    borderColor: '#BFDBFE',
   },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    padding: SPACING.md,
+    padding: SPACING.lg,
     paddingBottom: SPACING.sm,
     gap: SPACING.sm,
   },
   headerInfo: { flex: 1 },
   author: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
@@ -314,8 +312,8 @@ const styles = StyleSheet.create({
   },
   groupName: {
     fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.purple,
+    fontWeight: '600',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   timeText: {
@@ -329,16 +327,17 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: RADIUS.pill,
   },
-  typeText: { fontSize: 11, fontWeight: '800', writingDirection: 'rtl' },
+  typeText: { fontSize: 11, fontWeight: '600', writingDirection: 'rtl' },
   title: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '600',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
     marginBottom: SPACING.xs,
     lineHeight: 26,
+    fontFamily: FONT_FAMILY,
   },
   content: {
     fontSize: 15,
@@ -346,8 +345,9 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     writingDirection: 'rtl',
     lineHeight: 24,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.sm,
+    fontFamily: FONT_FAMILY,
   },
   likesRow: {
     flexDirection: 'row-reverse',
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   likesPill: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    backgroundColor: '#EFF6FF',
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
     borderRadius: RADIUS.pill,
@@ -377,18 +377,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  interactionBtnActive: { backgroundColor: '#EFF6FF' },
+  interactionBtnActive: { backgroundColor: COLORS.primaryLight },
   interactionText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '500',
     color: COLORS.textSecondary,
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
   interactionTextActive: { color: COLORS.primary },
   divider: { width: 1, backgroundColor: COLORS.borderLight },
   commentsSection: {
     backgroundColor: COLORS.backgroundAlt,
-    padding: SPACING.md,
+    padding: SPACING.lg,
     borderTopWidth: 1,
     borderTopColor: COLORS.borderLight,
   },
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
   commentBubble: {
     flex: 1,
     backgroundColor: COLORS.white,
-    borderRadius: 14,
+    borderRadius: RADIUS.xl,
     padding: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderWidth: 1,
@@ -416,8 +417,8 @@ const styles = StyleSheet.create({
   },
   commentAuthor: {
     fontSize: 13,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontWeight: '600',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
@@ -444,9 +445,9 @@ const styles = StyleSheet.create({
   },
   commentInput: {
     flex: 1,
-    backgroundColor: COLORS.white,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1.5,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
@@ -456,15 +457,14 @@ const styles = StyleSheet.create({
   },
   sendCommentBtn: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.pill,
+    borderRadius: RADIUS.lg,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     minWidth: 56,
     alignItems: 'center',
-    ...SHADOW.button,
   },
   sendCommentDisabled: { opacity: 0.45 },
-  sendCommentText: { color: COLORS.white, fontWeight: '800', fontSize: 14 },
+  sendCommentText: { color: COLORS.white, fontWeight: '600', fontSize: 14 },
   manageActions: {
     flexDirection: 'row-reverse',
     padding: SPACING.sm,
@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   manageBtn: { paddingVertical: SPACING.xs },
-  editText: { color: COLORS.primary, fontWeight: '800', fontSize: 13, writingDirection: 'rtl' },
-  deleteText: { color: COLORS.error, fontWeight: '800', fontSize: 13, writingDirection: 'rtl' },
+  editText: { color: COLORS.primary, fontWeight: '600', fontSize: 13, writingDirection: 'rtl' },
+  deleteText: { color: COLORS.error, fontWeight: '600', fontSize: 13, writingDirection: 'rtl' },
 });
 
 export default PostCard;

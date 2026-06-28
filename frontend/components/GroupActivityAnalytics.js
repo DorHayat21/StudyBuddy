@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { PieChart } from 'react-native-chart-kit';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 const PIE_COLORS = [COLORS.primary, COLORS.purple];
 
@@ -134,13 +134,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
-    ...SHADOW.card,
   },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     padding: SPACING.md,
-    backgroundColor: '#F8FAFF',
+    backgroundColor: COLORS.primaryLight,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
     gap: SPACING.sm,
@@ -153,8 +152,8 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   title: {
     fontSize: 16,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontWeight: '600',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
@@ -187,7 +186,7 @@ const styles = StyleSheet.create({
     padding: SPACING.sm,
     alignItems: 'center',
   },
-  summaryValue: { fontSize: 20, fontWeight: '900' },
+  summaryValue: { fontSize: 20, fontWeight: '700' },
   summaryLabel: {
     fontSize: 11,
     fontWeight: '700',

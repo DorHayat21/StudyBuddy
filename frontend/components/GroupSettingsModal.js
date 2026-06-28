@@ -11,7 +11,7 @@ import {
 import InputField from './InputField';
 import PrimaryButton from './PrimaryButton';
 import { validateGroupForm } from '../utils/validation';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 const GroupSettingsModal = ({
   visible,
@@ -117,9 +117,10 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center' },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.xl,
+    borderRadius: RADIUS.lg,
     padding: SPACING.lg,
-    ...SHADOW.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   header: {
     flexDirection: 'row-reverse',
@@ -138,8 +139,8 @@ const styles = StyleSheet.create({
   closeText: { fontSize: 16, color: COLORS.textSecondary, fontWeight: '700' },
   title: {
     flex: 1,
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
   },
   dangerTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '600',
     color: COLORS.error,
     textAlign: 'right',
     writingDirection: 'rtl',

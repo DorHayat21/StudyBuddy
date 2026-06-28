@@ -36,7 +36,7 @@ import {
 } from '../services/api';
 import { validatePostForm } from '../utils/validation';
 import { isGroupCreator, isGroupMember } from '../utils/groupHelpers';
-import { COLORS, POST_TYPES, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, POST_TYPES, RADIUS, SPACING } from '../constants/theme';
 
 const EMPTY_POST_FORM = {
   title: '',
@@ -470,15 +470,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
-    ...SHADOW.card,
   },
   infoAccent: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: 4,
-    backgroundColor: COLORS.purple,
+    height: 3,
+    backgroundColor: COLORS.primary,
   },
   infoHeader: {
     flexDirection: 'row-reverse',
@@ -488,9 +487,9 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   groupTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontSize: 22,
+    fontWeight: '700',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
     flex: 1,
@@ -503,8 +502,8 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.purple,
+    fontWeight: '600',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   desc: {
@@ -523,22 +522,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   categoryTag: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
-    borderRadius: RADIUS.pill,
+    borderRadius: RADIUS.sm,
   },
   categoryTagText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     color: COLORS.emerald,
     writingDirection: 'rtl',
   },
   statusTag: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
-    borderRadius: RADIUS.pill,
+    borderRadius: RADIUS.sm,
   },
   statusPrivate: { backgroundColor: '#FEE2E2' },
   statusTagText: {
@@ -559,12 +558,11 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    ...SHADOW.card,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: '900',
-    color: COLORS.royalBlue,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
     marginBottom: SPACING.md,
@@ -587,8 +585,8 @@ const styles = StyleSheet.create({
   },
   managerLabel: {
     fontSize: 12,
-    fontWeight: '800',
-    color: COLORS.purple,
+    fontWeight: '600',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   pendingRow: {

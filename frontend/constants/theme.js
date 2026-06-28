@@ -6,30 +6,56 @@ export const API_BASE_URL = `http://${DEV_HOST}:5000/api`;
 export const SOCKET_URL = `http://${DEV_HOST}:5000`;
 
 export const COLORS = {
-  primary: '#1877F2',
-  primaryDark: '#0D47A1',
-  royalBlue: '#1A237E',
-  purple: '#7C3AED',
-  emerald: '#059669',
-  accentOrange: '#F97316',
-  background: '#EEF2FF',
-  backgroundAlt: '#F8FAFC',
+  primary: '#01377D',
+  primaryDark: '#012A61',
+  primaryLight: 'rgba(1, 55, 125, 0.08)',
+  secondary: '#009DD1',
+  cyan: '#97E7F5',
+  accentGreen: '#7ED348',
+  success: '#26B170',
+  successLight: 'rgba(38, 177, 112, 0.12)',
+  background: '#F7FAFC',
+  backgroundAlt: '#F5F8FB',
   white: '#FFFFFF',
-  text: '#0F172A',
-  textSecondary: '#64748B',
-  border: '#E2E8F0',
-  borderLight: '#F1F5F9',
-  error: '#E11D48',
-  success: '#10B981',
-  shadow: 'rgba(15, 23, 42, 0.12)',
   card: '#FFFFFF',
-  headerBg: '#FFFFFF',
-  tabActive: '#1877F2',
-  tabInactive: '#94A3B8',
-  groupBadge: '#7C3AED',
-  groupBadgeBg: '#EDE9FE',
-  authorName: '#1A237E',
-  searchBg: '#F1F5F9',
+  text: '#1F2937',
+  textSecondary: '#6B7280',
+  textMuted: '#9CA3AF',
+  border: '#E6EEF5',
+  borderLight: '#EEF4F8',
+  error: '#DC4C4C',
+  errorLight: '#FEF2F2',
+  shadow: 'rgba(1, 55, 125, 0.08)',
+  headerBg: '#01377D',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F5F8FB',
+  tabActive: '#01377D',
+  tabInactive: '#9CA3AF',
+  groupBadge: '#01377D',
+  groupBadgeBg: 'rgba(1, 55, 125, 0.08)',
+  authorName: '#1F2937',
+  searchBg: '#FFFFFF',
+  statBlueBg: 'rgba(0, 157, 209, 0.1)',
+  statGreenBg: 'rgba(38, 177, 112, 0.12)',
+  statPurpleBg: 'rgba(151, 231, 245, 0.35)',
+  purple: '#009DD1',
+  emerald: '#26B170',
+  focusRing: 'rgba(0, 157, 209, 0.25)',
+};
+
+export const FONT_FAMILY = Platform.select({
+  web: 'Inter, Poppins, system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
+  default: undefined,
+});
+
+export const TYPOGRAPHY = {
+  h1: { fontSize: 30, fontWeight: '700', color: COLORS.text, fontFamily: FONT_FAMILY },
+  h2: { fontSize: 22, fontWeight: '600', color: COLORS.text, fontFamily: FONT_FAMILY },
+  h3: { fontSize: 18, fontWeight: '600', color: COLORS.text, fontFamily: FONT_FAMILY },
+  body: { fontSize: 16, fontWeight: '400', color: COLORS.text, fontFamily: FONT_FAMILY },
+  bodySm: { fontSize: 15, fontWeight: '400', color: COLORS.text, fontFamily: FONT_FAMILY },
+  caption: { fontSize: 13, fontWeight: '500', color: COLORS.textSecondary, fontFamily: FONT_FAMILY },
+  label: { fontSize: 14, fontWeight: '600', color: COLORS.textSecondary, fontFamily: FONT_FAMILY },
 };
 
 export const POST_TYPES = [
@@ -50,44 +76,68 @@ export const SPACING = {
   md: 16,
   lg: 24,
   xl: 32,
+  xxl: 48,
 };
 
 export const RADIUS = {
   sm: 8,
   md: 12,
-  lg: 16,
-  xl: 24,
-  pill: 24,
+  lg: 14,
+  xl: 16,
+  xxl: 20,
+  card: 20,
+  pill: 999,
   full: 999,
 };
 
 export const SHADOW = {
   card: {
-    shadowColor: '#1A237E',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#01377D',
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 5,
+    shadowRadius: 30,
+    elevation: 4,
   },
   cardHover: {
-    shadowColor: '#1877F2',
-    shadowOffset: { width: 0, height: 6 },
+    shadowColor: '#01377D',
+    shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.14,
-    shadowRadius: 16,
+    shadowRadius: 36,
     elevation: 8,
   },
   search: {
-    shadowColor: '#64748B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowColor: '#01377D',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 2,
   },
   button: {
-    shadowColor: '#1877F2',
+    shadowColor: '#01377D',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  focus: {
+    shadowColor: '#009DD1',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 2,
   },
 };
+
+export const CARD = {
+  backgroundColor: COLORS.card,
+  borderRadius: RADIUS.card,
+  borderWidth: 1,
+  borderColor: COLORS.border,
+  padding: SPACING.lg,
+  ...SHADOW.card,
+};
+
+export const webTransition = (extra = {}) =>
+  Platform.OS === 'web'
+    ? { transitionProperty: 'all', transitionDuration: '200ms', transitionTimingFunction: 'ease-in-out', ...extra }
+    : {};

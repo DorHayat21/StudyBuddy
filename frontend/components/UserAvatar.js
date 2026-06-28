@@ -25,19 +25,19 @@ const UserAvatar = ({ name, profilePicture, size = 44, style }) => {
 
 const styles = StyleSheet.create({
   avatar: {
-    borderWidth: 2,
-    borderColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   fallback: {
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   initial: {
     color: COLORS.white,
-    fontWeight: '800',
+    fontWeight: '600',
   },
 });
 

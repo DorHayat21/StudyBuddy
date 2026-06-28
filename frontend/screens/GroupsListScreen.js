@@ -65,9 +65,6 @@ const DiscoverGroupCard = ({ group, onJoin, joining }) => {
 
   return (
     <View style={[styles.card, styles.discoverCard]}>
-      <View style={styles.discoverIconWrap}>
-        <Text style={styles.discoverIcon}>🌐</Text>
-      </View>
       <View style={styles.cardHeader}>
         <Text style={styles.groupName}>{group.name}</Text>
         <View style={styles.publicBadge}>
@@ -88,6 +85,7 @@ const DiscoverGroupCard = ({ group, onJoin, joining }) => {
         title="הצטרפות לקבוצה"
         onPress={() => onJoin(group)}
         loading={joining}
+        variant="success"
         style={styles.joinBtn}
       />
     </View>
@@ -239,33 +237,68 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
     }
   };
 
+  const openCreateModal = () => {
+    setCreateErrors({});
+    setShowCreate(true);
+  };
+
   const handleCreate = async () => {
-    const errors = validateGroupForm(createForm);
+    const trimmedForm = {
+      name: createForm.name?.trim() || '',
+      description: createForm.description?.trim() || '',
+      category: createForm.category?.trim() || '',
+      status: createForm.status === 'private' ? 'private' : 'public',
+    };
+
+    const errors = validateGroupForm(trimmedForm);
     setCreateErrors(errors);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length > 0) {
+      Alert.alert('שגיאה', Object.values(errors)[0]);
+      return;
+    }
 
     setCreating(true);
     try {
-      const response = await createGroup(createForm);
-      showToast(response.message || 'הקבוצה נוצרה בהצלחה!');
+      const response = await createGroup(trimmedForm);
+      if (!response?.success) {
+        Alert.alert('שגיאה', response?.message || 'יצירת קבוצה נכשלה');
+        return;
+      }
+
       setShowCreate(false);
       setCreateForm({ name: '', description: '', category: '', status: 'public' });
+      setCreateErrors({});
+
+      if (response.group) {
+        const newGroupId = response.group.id || response.group._id;
+        setMyGroups((prev) => [
+          response.group,
+          ...prev.filter((g) => (g.id || g._id) !== newGroupId),
+        ]);
+      }
+
       await loadMyGroups();
       setActiveTab(TABS.mine);
+      showToast(response.message || 'הקבוצה נוצרה בהצלחה!');
       if (response.group) onOpenGroup?.(response.group);
     } catch (error) {
-      Alert.alert('שגיאה', error.response?.data?.message || 'יצירת קבוצה נכשלה');
+      const message =
+        error?.response?.data?.message ||
+        (error?.message === 'Network Error'
+          ? 'לא ניתן להתחבר לשרת. ודא/י שהשרת פעיל.'
+          : null) ||
+        'יצירת קבוצה נכשלה';
+      Alert.alert('שגיאה', message);
     } finally {
       setCreating(false);
     }
   };
 
-  const headerTitle = activeTab === TABS.mine ? 'הקבוצות שלי' : 'גילוי קבוצות';
   const list = activeTab === TABS.mine ? myGroups : discoverGroups;
 
   return (
     <View style={styles.container}>
-      <AppHeader title={headerTitle} user={user} onLogout={onLogout} onOpenProfile={onOpenProfile} compact />
+      <AppHeader user={user} onLogout={onLogout} onOpenProfile={onOpenProfile} compact />
 
       <View style={styles.segmentWrap}>
         <SegmentControl activeTab={activeTab} onChange={handleTabChange} />
@@ -280,7 +313,7 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
           <>
             <PrimaryButton
               title="צור קבוצה חדשה"
-              onPress={() => setShowCreate(true)}
+              onPress={openCreateModal}
               style={styles.createBtn}
             />
             <Text style={styles.sectionHint}>
@@ -324,7 +357,6 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
           <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />
         ) : list.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>{activeTab === TABS.mine ? '👥' : '🔍'}</Text>
             <Text style={styles.emptyTitle}>
               {activeTab === TABS.mine ? 'אין לך קבוצות עדיין' : 'לא נמצאו קבוצות חדשות'}
             </Text>
@@ -365,9 +397,18 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
 
       <SuccessToast visible={toast.visible} message={toast.message} opacity={toastOpacity} />
 
-      <Modal visible={showCreate} animationType="slide" transparent>
+      <Modal
+        visible={showCreate}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowCreate(false)}
+      >
         <View style={styles.modalOverlay}>
-          <ScrollView contentContainerStyle={styles.modalScroll}>
+          <ScrollView
+            contentContainerStyle={styles.modalScroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>יצירת קבוצה חדשה</Text>
               <Text style={styles.modalSubtitle}>
@@ -443,20 +484,28 @@ const styles = StyleSheet.create({
   },
   segmentBtnActive: {
     backgroundColor: COLORS.white,
-    ...SHADOW.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOW.search,
   },
   segmentText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
     color: COLORS.textSecondary,
     writingDirection: 'rtl',
   },
   segmentTextActive: {
     color: COLORS.primary,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   scroll: { flex: 1 },
-  content: { padding: SPACING.md, paddingBottom: SPACING.xl },
+  content: {
+    padding: SPACING.md,
+    paddingBottom: SPACING.xl,
+    maxWidth: 760,
+    width: '100%',
+    alignSelf: 'center',
+  },
   createBtn: { marginBottom: SPACING.sm },
   sectionHint: {
     fontSize: 14,
@@ -468,14 +517,16 @@ const styles = StyleSheet.create({
   },
   searchCard: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
     marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     ...SHADOW.card,
   },
   searchTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -483,60 +534,48 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
     marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     ...SHADOW.card,
   },
   discoverCard: {
-    borderWidth: 1,
-    borderColor: '#E7F3FF',
+    borderColor: COLORS.border,
   },
-  discoverIconWrap: {
-    position: 'absolute',
-    top: SPACING.md,
-    left: SPACING.md,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#E7F3FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  discoverIcon: { fontSize: 18 },
   cardHeader: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: SPACING.xs,
-    paddingLeft: 44,
   },
   groupName: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
     flex: 1,
   },
   creatorBadge: {
-    backgroundColor: '#E7F3FF',
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
     marginRight: SPACING.sm,
   },
   creatorText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     color: COLORS.primary,
     writingDirection: 'rtl',
   },
   publicBadge: {
-    backgroundColor: '#E8F5E9',
+    backgroundColor: COLORS.successLight,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
     marginRight: SPACING.sm,
   },
   publicBadgeText: {
@@ -546,10 +585,10 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   memberBadgeSmall: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.searchBg,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.sm,
     marginRight: SPACING.sm,
   },
   memberBadgeText: {
@@ -592,12 +631,12 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
     backgroundColor: COLORS.white,
     borderRadius: RADIUS.lg,
-    ...SHADOW.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
-  emptyIcon: { fontSize: 48, marginBottom: SPACING.md },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '600',
     color: COLORS.text,
     writingDirection: 'rtl',
     marginBottom: SPACING.sm,
@@ -631,7 +670,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.lg,
-    ...SHADOW.button,
     zIndex: 999,
   },
   toastIcon: {
@@ -652,30 +690,42 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    padding: SPACING.md,
+    alignItems: 'center',
+    padding: SPACING.lg,
   },
-  modalScroll: { flexGrow: 1, justifyContent: 'center' },
+  modalScroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    paddingVertical: SPACING.lg,
+  },
   modalCard: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    maxWidth: 660,
+    width: '100%',
+    alignSelf: 'center',
     ...SHADOW.card,
   },
   modalTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',
-    marginBottom: SPACING.xs,
+    marginBottom: SPACING.sm,
   },
   modalSubtitle: {
     fontSize: 14,
     color: COLORS.textSecondary,
     textAlign: 'right',
     writingDirection: 'rtl',
-    marginBottom: SPACING.lg,
-    lineHeight: 20,
+    marginBottom: SPACING.xl,
+    lineHeight: 22,
   },
 });
 

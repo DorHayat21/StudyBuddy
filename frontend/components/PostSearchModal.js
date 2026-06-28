@@ -12,7 +12,7 @@ import InputField from './InputField';
 import ChipSelector from './ChipSelector';
 import PrimaryButton from './PrimaryButton';
 import { searchPosts } from '../services/api';
-import { COLORS, POST_TYPES, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, POST_TYPES, RADIUS, SPACING } from '../constants/theme';
 
 const PostSearchModal = ({ visible, onClose, onResults, myGroups = [] }) => {
   const [filters, setFilters] = useState({
@@ -136,10 +136,11 @@ const styles = StyleSheet.create({
   },
   modal: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.xl,
+    borderRadius: RADIUS.lg,
     padding: SPACING.lg,
     maxHeight: '90%',
-    ...SHADOW.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   header: {
     flexDirection: 'row-reverse',
@@ -158,8 +159,8 @@ const styles = StyleSheet.create({
   closeText: { fontSize: 16, color: COLORS.textSecondary, fontWeight: '700' },
   title: {
     flex: 1,
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'right',
     writingDirection: 'rtl',

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { COLORS, RADIUS, SPACING } from '../constants/theme';
+import { COLORS, FONT_FAMILY, RADIUS, SHADOW, SPACING } from '../constants/theme';
 
 const InputField = ({
   label,
@@ -29,7 +29,7 @@ const InputField = ({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={COLORS.textSecondary}
+        placeholderTextColor={COLORS.textMuted}
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
@@ -52,34 +52,37 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text,
+    color: COLORS.textSecondary,
     marginBottom: SPACING.sm,
     textAlign: 'right',
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
   input: {
     backgroundColor: COLORS.white,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.xl,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 14,
-    fontSize: 16,
+    paddingVertical: 12,
+    fontSize: 15,
     color: COLORS.text,
     writingDirection: 'rtl',
     minHeight: 48,
+    fontFamily: FONT_FAMILY,
   },
   inputFocused: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#F8FAFF',
+    borderColor: COLORS.secondary,
+    ...SHADOW.focus,
   },
   inputMultiline: {
-    minHeight: 100,
+    minHeight: 96,
     textAlignVertical: 'top',
+    paddingTop: 12,
   },
   inputError: {
     borderColor: COLORS.error,
-    backgroundColor: '#FFF5F5',
+    backgroundColor: COLORS.errorLight,
   },
   errorText: {
     color: COLORS.error,
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     textAlign: 'right',
     writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
   },
 });
 

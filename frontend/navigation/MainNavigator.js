@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import Home from 'lucide-react-native/dist/esm/icons/house.mjs';
+import Users from 'lucide-react-native/dist/esm/icons/users.mjs';
+import CircleUser from 'lucide-react-native/dist/esm/icons/circle-user.mjs';
 import FeedScreen from '../screens/FeedScreen';
 import GroupsListScreen from '../screens/GroupsListScreen';
 import GroupDetailScreen from '../screens/GroupDetailScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import PostSearchModal from '../components/PostSearchModal';
+import TabBarButton from '../components/TabBarButton';
 import { fetchMyGroups } from '../services/api';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, SPACING } from '../constants/theme';
 
 const TABS = [
-  { id: 'feed', label: '📰 פיד', icon: '📰' },
-  { id: 'groups', label: '👥 קבוצות', icon: '👥' },
-  { id: 'profile', label: '🎓 פרופיל', icon: '🎓' },
+  { id: 'feed', label: 'פיד', Icon: Home },
+  { id: 'groups', label: 'קבוצות', Icon: Users },
+  { id: 'profile', label: 'פרופיל', Icon: CircleUser },
 ];
 
 const MainNavigator = ({ user, onLogout, onUserUpdate }) => {
@@ -98,20 +102,15 @@ const MainNavigator = ({ user, onLogout, onUserUpdate }) => {
       />
 
       <View style={styles.tabBar}>
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <TouchableOpacity
-              key={tab.id}
-              style={[styles.tab, isActive && styles.tabActive]}
-              onPress={() => setActiveTab(tab.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.tabIcon, isActive && styles.tabIconActive]}>{tab.icon}</Text>
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{tab.label.split(' ')[1]}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        {TABS.map((tab) => (
+          <TabBarButton
+            key={tab.id}
+            label={tab.label}
+            Icon={tab.Icon}
+            isActive={activeTab === tab.id}
+            onPress={() => setActiveTab(tab.id)}
+          />
+        ))}
       </View>
     </View>
   );
@@ -123,38 +122,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-    paddingBottom: SPACING.sm,
-    paddingTop: SPACING.xs,
-    ...SHADOW.card,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
-    marginHorizontal: 4,
-  },
-  tabActive: {
-    backgroundColor: '#EFF6FF',
-  },
-  tabIcon: {
-    fontSize: 20,
-    marginBottom: 2,
-    opacity: 0.55,
-  },
-  tabIconActive: {
-    opacity: 1,
-  },
-  tabText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.tabInactive,
-    writingDirection: 'rtl',
-  },
-  tabTextActive: {
-    color: COLORS.tabActive,
-    fontWeight: '900',
+    borderTopColor: COLORS.border,
+    paddingBottom: Platform.OS === 'ios' ? SPACING.md : SPACING.sm,
+    paddingTop: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    gap: SPACING.sm,
+    shadowColor: '#01377D',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 20,
+    elevation: 12,
   },
 });
 

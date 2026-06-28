@@ -11,7 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { connectSocket } from '../services/socket';
-import { COLORS, RADIUS, SHADOW, SPACING } from '../constants/theme';
+import { COLORS, RADIUS, SPACING } from '../constants/theme';
 
 const formatTime = (dateStr) => {
   if (!dateStr) return '';
@@ -264,7 +264,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
     zIndex: 100,
-    ...SHADOW.button,
   },
   fabIcon: { fontSize: 18 },
   fabLabel: {
@@ -287,7 +286,8 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     backgroundColor: COLORS.white,
     zIndex: 300,
-    ...SHADOW.card,
+    borderRightWidth: 1,
+    borderRightColor: COLORS.border,
   },
   drawerInner: { flex: 1 },
   drawerHeader: {
@@ -309,8 +309,8 @@ const styles = StyleSheet.create({
   closeText: { color: COLORS.white, fontSize: 16, fontWeight: '700' },
   headerCenter: { flex: 1, alignItems: 'center' },
   drawerTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
     color: COLORS.white,
     writingDirection: 'rtl',
   },
