@@ -21,6 +21,7 @@ const RegisterScreen = ({ navigation, onAuthSuccess }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [major, setMajor] = useState('');
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
@@ -36,6 +37,7 @@ const RegisterScreen = ({ navigation, onAuthSuccess }) => {
         name: name.trim(),
         email: email.trim(),
         password,
+        major: major.trim(),
       });
 
       if (response.success && response.token) {
@@ -106,6 +108,13 @@ const RegisterScreen = ({ navigation, onAuthSuccess }) => {
             placeholder="בחר סיסמה (לפחות 6 תווים)"
             error={errors.password}
             secureTextEntry
+          />
+
+          <InputField
+            label="חוג לימוד"
+            value={major}
+            onChangeText={setMajor}
+            placeholder="למשל: מדעי המחשב, פסיכולוגיה..."
           />
 
           <PrimaryButton title="צור חשבון" onPress={handleRegister} loading={loading} />

@@ -1,19 +1,24 @@
+// Load environment variables from .env before any other configuration is used
 require('dotenv').config();
 
+// Core framework and networking dependencies
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
 
+// Database connection and API route modules
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const groupRoutes = require('./routes/groupRoutes');
 const postRoutes = require('./routes/postRoutes');
 const userRoutes = require('./routes/userRoutes');
 
+// Initialize Express and wrap it in an HTTP server so Socket.IO can share the same port
 const app = express();
 const server = http.createServer(app);
 
+// Real-time chat: Socket.IO attached to the HTTP server with CORS matching the REST API
 const io = new Server(server, {
   cors: {
     origin: process.env.CLIENT_URL || '*',
@@ -21,11 +26,13 @@ const io = new Server(server, {
   },
 });
 
+// In-memory chat history — store only the latest 200 messages per group (not persisted to MongoDB)
 const groupChatHistory = new Map();
 const MAX_MESSAGES_PER_GROUP = 200;
 
 const getGroupRoom = (groupId) => `group:${groupId}`;
 
+// Append a message to a group's history and drop the oldest when the cap is exceeded
 const appendChatMessage = (groupId, message) => {
   const key = groupId.toString();
   if (!groupChatHistory.has(key)) {
@@ -39,17 +46,21 @@ const appendChatMessage = (groupId, message) => {
   return message;
 };
 
+// Connect to MongoDB before accepting requests
 connectDB();
 
+// Register application middleware
 app.use(
   cors({
     origin: process.env.CLIENT_URL || '*',
     credentials: true,
   })
 );
+// Allow larger JSON payloads so base64 profile pictures / attachments can be uploaded
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Health check — used by clients and monitoring to verify the API is reachable
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
@@ -58,15 +69,18 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Mount REST API routes under /api
 app.use('/api/auth', authRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/users', userRoutes);
 
+// ─── Socket.IO group chat ───────────────────────────────────────────────────
 io.on('connection', (socket) => {
   console.log(`Socket connected: ${socket.id}`);
   socket.data.joinedGroupId = null;
 
+  // Join a group room, send recent chat history, and notify other members
   socket.on('join_group', ({ groupId, user }) => {
     try {
       if (!groupId || !user?.id || !user?.name) {
@@ -74,6 +88,7 @@ io.on('connection', (socket) => {
         return;
       }
 
+      // Leave any previously joined room so a socket belongs to at most one group chat
       if (socket.data.joinedGroupId) {
         socket.leave(getGroupRoom(socket.data.joinedGroupId));
       }
@@ -99,6 +114,7 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Validate, persist in memory, and broadcast a new chat message to the room
   socket.on('send_message', ({ groupId, text, user }) => {
     try {
       if (!groupId || !user?.id || !user?.name) {
@@ -133,6 +149,7 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Explicit leave — notify remaining members in the room
   socket.on('leave_group', ({ groupId }) => {
     try {
       const id = groupId?.toString() || socket.data.joinedGroupId;
@@ -155,11 +172,13 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Relay typing indicators to other members without storing them
   socket.on('typing', ({ groupId, userName, isTyping }) => {
     if (!groupId || !userName) return;
     socket.to(getGroupRoom(groupId)).emit('user_typing', { userName, isTyping: !!isTyping });
   });
 
+  // On disconnect, announce leave if the socket was still in a group room
   socket.on('disconnect', () => {
     const groupId = socket.data.joinedGroupId;
     const userName = socket.data.user?.name;
@@ -176,6 +195,7 @@ io.on('connection', (socket) => {
   });
 });
 
+// Catch unmatched routes and return a consistent 404 JSON response
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -183,6 +203,7 @@ app.use((req, res) => {
   });
 });
 
+// Global error handler — prevents unhandled errors from crashing the process
 app.use((err, req, res, next) => {
   console.error('Unhandled error:', err);
   res.status(err.status || 500).json({
@@ -193,6 +214,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
+// Start listening for HTTP and WebSocket connections
 server.listen(PORT, () => {
   console.log(`StudyBuddy server running on port ${PORT}`);
 });

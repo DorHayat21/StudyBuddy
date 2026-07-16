@@ -2,8 +2,14 @@ const User = require('../models/User');
 const Post = require('../models/Post');
 const mongoose = require('mongoose');
 
+// Cap base64 / data-URI avatar size to protect the database and request body limits
 const MAX_PROFILE_PICTURE_LENGTH = 3_000_000;
 
+/**
+ * GET /api/users/profile/stats
+ * Academic Impact metrics for the authenticated user only:
+ * posts created, comments authored, and likes received on own posts.
+ */
 const getProfileStats = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -43,6 +49,11 @@ const getProfileStats = async (req, res) => {
   }
 };
 
+/**
+ * PUT /api/users/profile
+ * Update the authenticated user's own profile fields (name, bio, major, picture).
+ * Users cannot update another account — identity comes from the JWT via protect middleware.
+ */
 const updateProfile = async (req, res) => {
   try {
     const { name, bio, major, profilePicture } = req.body;

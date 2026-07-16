@@ -82,13 +82,6 @@ const PostSearchModal = ({ visible, onClose, onResults, myGroups = [] }) => {
               onChange={(v) => setFilters((f) => ({ ...f, groupId: v }))}
             />
 
-            <InputField
-              label="או מזהה קבוצה ידני"
-              value={filters.groupId}
-              onChangeText={(v) => setFilters((f) => ({ ...f, groupId: v }))}
-              placeholder="הדבק מזהה קבוצה..."
-            />
-
             <ChipSelector
               label="סוג פוסט"
               options={[{ value: '', label: 'הכל' }, ...POST_TYPES]}

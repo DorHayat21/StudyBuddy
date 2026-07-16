@@ -60,6 +60,7 @@ const MyGroupCard = ({ group, onPress, userId }) => {
 };
 
 const DiscoverGroupCard = ({ group, onJoin, joining }) => {
+  const isPrivate = group.status === 'private';
   const memberLabel = `${group.memberCount || group.members?.length || 0} חברים`;
   const creatorName = group.creator?.name || 'משתמש';
 
@@ -67,9 +68,15 @@ const DiscoverGroupCard = ({ group, onJoin, joining }) => {
     <View style={[styles.card, styles.discoverCard]}>
       <View style={styles.cardHeader}>
         <Text style={styles.groupName}>{group.name}</Text>
-        <View style={styles.publicBadge}>
-          <Text style={styles.publicBadgeText}>ציבורית</Text>
-        </View>
+        {isPrivate ? (
+          <View style={styles.privateBadge}>
+            <Text style={styles.privateBadgeText}>פרטית</Text>
+          </View>
+        ) : (
+          <View style={styles.publicBadge}>
+            <Text style={styles.publicBadgeText}>ציבורית</Text>
+          </View>
+        )}
       </View>
       <Text style={styles.groupDesc} numberOfLines={2}>
         {group.description || 'אין תיאור'}
@@ -82,10 +89,10 @@ const DiscoverGroupCard = ({ group, onJoin, joining }) => {
         <Text style={styles.meta}>יוצר/ת: {creatorName}</Text>
       </View>
       <PrimaryButton
-        title="הצטרפות לקבוצה"
+        title={isPrivate ? 'בקש הצטרפות' : 'הצטרפות לקבוצה'}
         onPress={() => onJoin(group)}
         loading={joining}
-        variant="success"
+        variant={isPrivate ? 'primary' : 'success'}
         style={styles.joinBtn}
       />
     </View>
@@ -167,14 +174,20 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
       ? await searchGroups({
           name: filters.name.trim() || undefined,
           category: filters.category.trim() || undefined,
-          status: 'public',
         })
       : await fetchGroups();
 
     if (response.success) {
-      const available = (response.groups || []).filter(
-        (g) => g.status === 'public' && !isGroupMember(g, userId)
-      );
+      const available = (response.groups || []).filter((g) => {
+        if (isGroupMember(g, userId)) return false;
+        // Hide groups where the user already has a pending join request
+        const pending = g.pendingMembers || [];
+        const alreadyPending = pending.some((m) => {
+          const id = (m?.id || m?._id || m)?.toString?.();
+          return id && id === userId?.toString();
+        });
+        return !alreadyPending;
+      });
       setDiscoverGroups(available);
     }
   }, [discoverFilters, userId]);
@@ -219,17 +232,24 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
 
   const handleJoin = async (group) => {
     const groupId = group.id || group._id;
+    const isPrivate = group.status === 'private';
     setJoiningId(groupId);
     try {
       const response = await joinGroup(groupId);
-      showToast(response.message || 'הצטרפת לקבוצה בהצלחה!');
+      const successMessage = isPrivate
+        ? response.message || 'בקשת ההצטרפות נשלחה. ממתין/ה לאישור מנהל/ת הקבוצה'
+        : response.message || 'הצטרפת לקבוצה בהצלחה!';
+      showToast(successMessage);
 
       setDiscoverGroups((prev) => prev.filter((g) => (g.id || g._id) !== groupId));
-      await loadMyGroups();
 
-      setTimeout(() => {
-        setActiveTab(TABS.mine);
-      }, 600);
+      // Only public joins become members immediately — switch to My Groups
+      if (!isPrivate) {
+        await loadMyGroups();
+        setTimeout(() => {
+          setActiveTab(TABS.mine);
+        }, 600);
+      }
     } catch (error) {
       Alert.alert('שגיאה', error.response?.data?.message || 'הצטרפות נכשלה');
     } finally {
@@ -323,7 +343,7 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
         ) : (
           <>
             <Text style={styles.sectionHint}>
-              גלה קבוצות ציבוריות חדשות והצטרף אליהן בלחיצה
+              גלה קבוצות חדשות — ציבוריות להצטרפות מיידית, או פרטיות עם בקשת אישור
             </Text>
             <View style={styles.searchCard}>
               <Text style={styles.searchTitle}>חיפוש בקבוצות</Text>
@@ -363,7 +383,7 @@ const GroupsListScreen = ({ user, onLogout, onOpenGroup, onOpenProfile }) => {
             <Text style={styles.emptyText}>
               {activeTab === TABS.mine
                 ? 'צור קבוצה חדשה או עבור/י ל"גילוי קבוצות" כדי למצוא קבוצות להצטרפות'
-                : 'נסה/י לשנות את החיפוש, או שכל הקבוצות הציבוריות כבר ב"הקבוצות שלי"'}
+                : 'נסה/י לשנות את החיפוש, או שכל הקבוצות הזמינות כבר ב"הקבוצות שלי"'}
             </Text>
             {activeTab === TABS.mine ? (
               <TouchableOpacity
@@ -582,6 +602,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.success,
+    writingDirection: 'rtl',
+  },
+  privateBadge: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    marginRight: SPACING.sm,
+  },
+  privateBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
     writingDirection: 'rtl',
   },
   memberBadgeSmall: {

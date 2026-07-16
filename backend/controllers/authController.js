@@ -1,15 +1,22 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+// Generate JWT token for an authenticated user (used after register / login)
 const generateToken = (userId) =>
   jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
 
+/**
+ * POST /api/auth/register
+ * Create a new user account, hash password via the User model pre-save hook,
+ * issue a JWT, and return a safe user object (no password).
+ */
 const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, major } = req.body;
 
+    // Validate required registration fields
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -24,6 +31,7 @@ const register = async (req, res) => {
       });
     }
 
+    // Reject duplicate emails before attempting insert
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
     if (existingUser) {
       return res.status(409).json({
@@ -36,6 +44,8 @@ const register = async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
+      // Optional study major — shown on the user's profile
+      major: major ? String(major).trim() : '',
     });
 
     const token = generateToken(user._id);
@@ -55,6 +65,7 @@ const register = async (req, res) => {
       });
     }
 
+    // MongoDB duplicate-key race (unique email index)
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -70,6 +81,11 @@ const register = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/auth/login
+ * Authenticate with email + password: load the hash (select +password),
+ * verify with bcrypt, then return a JWT and safe user profile.
+ */
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -81,6 +97,7 @@ const login = async (req, res) => {
       });
     }
 
+    // Password is excluded by default on the schema — request it explicitly for comparison
     const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
 
     if (!user) {
@@ -116,6 +133,10 @@ const login = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/auth/me
+ * Return the authenticated user's profile (req.user is set by the protect middleware).
+ */
 const getMe = async (req, res) => {
   try {
     return res.status(200).json({

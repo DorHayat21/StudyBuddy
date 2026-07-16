@@ -1,5 +1,9 @@
 const mongoose = require('mongoose');
 
+/**
+ * Study group schema — public or private communities where members share posts and chat.
+ * creator is the admin; members have full access; pendingMembers wait for approval on private groups.
+ */
 const groupSchema = new mongoose.Schema(
   {
     name: {
@@ -15,11 +19,13 @@ const groupSchema = new mongoose.Schema(
       maxlength: [500, 'התיאור ארוך מדי'],
       default: '',
     },
+    // Subject / academic category used for search and discovery
     category: {
       type: String,
       required: [true, 'קטגוריה היא שדה חובה'],
       trim: true,
     },
+    // Group owner / administrator — can edit, delete, and approve join requests
     creator: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -31,12 +37,14 @@ const groupSchema = new mongoose.Schema(
         ref: 'User',
       },
     ],
+    // Join requests for private groups awaiting creator approval
     pendingMembers: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
       },
     ],
+    // public: anyone can join and view; private: membership required for content access
     status: {
       type: String,
       enum: {
@@ -49,6 +57,7 @@ const groupSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Normalize ObjectId / populated document refs for equality checks
 const refId = (ref) => {
   if (!ref) return null;
   if (typeof ref === 'object' && ref._id) return ref._id.toString();
@@ -56,11 +65,13 @@ const refId = (ref) => {
   return ref.toString();
 };
 
+// Whether the given user is the group creator (admin)
 groupSchema.methods.isCreator = function isCreator(userId) {
   if (!userId) return false;
   return refId(this.creator) === userId.toString();
 };
 
+// Creators count as members for access checks even if omitted from the members array
 groupSchema.methods.isMember = function isMember(userId) {
   if (!userId) return false;
   const uid = userId.toString();
@@ -68,6 +79,7 @@ groupSchema.methods.isMember = function isMember(userId) {
   return this.members.some((member) => refId(member) === uid);
 };
 
+// Safe API payload including membership flags relative to the requesting user
 groupSchema.methods.toSafeObject = function toSafeObject(currentUserId) {
   return {
     id: this._id,

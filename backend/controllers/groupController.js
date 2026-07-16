@@ -1,12 +1,17 @@
 const Group = require('../models/Group');
 const Post = require('../models/Post');
 
+// Populate creator and membership lists for client-facing group payloads
 const populateGroup = (query) =>
   query
     .populate('creator', 'name email profilePicture')
     .populate('members', 'name email profilePicture')
     .populate('pendingMembers', 'name email profilePicture');
 
+/**
+ * POST /api/groups
+ * Create a study group — the authenticated user becomes creator and first member.
+ */
 const createGroup = async (req, res) => {
   try {
     const { name, description, category, status } = req.body;
@@ -46,6 +51,10 @@ const createGroup = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/groups/mine
+ * Groups where the user is a member or the creator (My Groups tab).
+ */
 const getMyGroups = async (req, res) => {
   try {
     const groups = await populateGroup(
@@ -65,6 +74,10 @@ const getMyGroups = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/groups
+ * List all groups (used for discovery; private groups still appear but content access is restricted elsewhere).
+ */
 const getGroups = async (req, res) => {
   try {
     const groups = await populateGroup(Group.find().sort({ createdAt: -1 }));
@@ -79,6 +92,10 @@ const getGroups = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/groups/search
+ * Filter groups by name, category, and/or public/private status (case-insensitive text match).
+ */
 const searchGroups = async (req, res) => {
   try {
     const { name, category, status } = req.query;
@@ -107,6 +124,10 @@ const searchGroups = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/groups/:id
+ * Fetch a single group — private groups require membership to view details.
+ */
 const getGroupById = async (req, res) => {
   try {
     const group = await populateGroup(Group.findById(req.params.id));
@@ -136,6 +157,10 @@ const getGroupById = async (req, res) => {
   }
 };
 
+/**
+ * PUT /api/groups/:id
+ * Update group metadata — only the creator (admin) may edit.
+ */
 const updateGroup = async (req, res) => {
   try {
     const group = await Group.findById(req.params.id);
@@ -183,6 +208,10 @@ const updateGroup = async (req, res) => {
   }
 };
 
+/**
+ * DELETE /api/groups/:id
+ * Delete a group and all of its posts — creator only.
+ */
 const deleteGroup = async (req, res) => {
   try {
     const group = await Group.findById(req.params.id);
@@ -212,6 +241,10 @@ const deleteGroup = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/groups/:id/join
+ * Join a public group immediately, or queue a pending request for private groups.
+ */
 const joinGroup = async (req, res) => {
   try {
     const group = await Group.findById(req.params.id);
@@ -235,6 +268,7 @@ const joinGroup = async (req, res) => {
       });
     }
 
+    // Private group: place the user in pendingMembers until the creator approves
     const alreadyPending = group.pendingMembers.some(
       (id) => id.toString() === req.user._id.toString()
     );
@@ -257,6 +291,10 @@ const joinGroup = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/groups/:id/approve
+ * Creator-only: move a pending user into members after a private-group join request.
+ */
 const approveMember = async (req, res) => {
   try {
     const { userId } = req.body;
@@ -306,6 +344,10 @@ const approveMember = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/groups/:id/stats
+ * Aggregate post and comment counts for group activity analytics (membership required for private groups).
+ */
 const getGroupStats = async (req, res) => {
   try {
     const group = await Group.findById(req.params.id);

@@ -5,6 +5,7 @@ const VALID_ATTACHMENT_TYPES = ['', 'image', 'pdf', 'video', 'link'];
 
 const USER_PUBLIC_FIELDS = 'name email profilePicture';
 
+// Eager-load creator, group, comment authors, and likers for API responses
 const populatePost = (query) =>
   query
     .populate('creator', USER_PUBLIC_FIELDS)
@@ -12,6 +13,7 @@ const populatePost = (query) =>
     .populate('comments.creator', USER_PUBLIC_FIELDS)
     .populate('likes', 'name profilePicture');
 
+// Infer attachment type from URL when the client does not send one
 const detectAttachmentType = (url) => {
   if (!url?.trim()) return '';
   const lower = url.toLowerCase();
@@ -23,6 +25,7 @@ const detectAttachmentType = (url) => {
 
 const getUserId = (user) => (user._id || user.id).toString();
 
+// Public groups are readable by any authenticated user; private ones require membership
 const canAccessGroup = async (groupId, userId) => {
   const group = await Group.findById(groupId);
   if (!group) return { allowed: false, group: null, message: 'הקבוצה לא נמצאה' };
@@ -32,6 +35,7 @@ const canAccessGroup = async (groupId, userId) => {
   return { allowed: false, group, message: 'אין גישה לקבוצה פרטית זו' };
 };
 
+// Author or group creator may delete a post
 const canDeletePost = async (post, userId) => {
   const uid = userId.toString();
   if (post.creator.toString() === uid) return true;
@@ -41,6 +45,7 @@ const canDeletePost = async (post, userId) => {
   return group.isCreator(userId);
 };
 
+// Likes and comments require active group membership
 const requireGroupMember = async (post, userId) => {
   const group = await Group.findById(post.group);
   if (!group) return { ok: false, message: 'הקבוצה לא נמצאה' };
@@ -62,6 +67,10 @@ const sendPopulatedPost = async (res, postId, userId, message, status = 200) => 
   });
 };
 
+/**
+ * POST /api/posts
+ * Create a post inside a group — caller must be a member; validates required fields and attachment type.
+ */
 const createPost = async (req, res) => {
   try {
     const {
@@ -123,6 +132,10 @@ const createPost = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/posts/feed
+ * Personalized feed: posts from groups the user belongs to and all public groups.
+ */
 const getFeed = async (req, res) => {
   try {
     const memberGroups = await Group.find({ members: req.user._id }).select('_id');
@@ -150,6 +163,10 @@ const getFeed = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/posts/search
+ * Multi-parameter search (group, type, date range) with private-group access checks.
+ */
 const searchPosts = async (req, res) => {
   try {
     const { groupId, type, startDate, endDate } = req.query;
@@ -190,6 +207,10 @@ const searchPosts = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/posts/group/:groupId
+ * List posts in a single group after verifying the caller may view that group.
+ */
 const getPostsByGroup = async (req, res) => {
   try {
     const { groupId } = req.params;
@@ -214,6 +235,10 @@ const getPostsByGroup = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/posts/:id
+ * Fetch one post by id if the user's group permissions allow it.
+ */
 const getPostById = async (req, res) => {
   try {
     const post = await populatePost(Post.findById(req.params.id));
@@ -237,6 +262,10 @@ const getPostById = async (req, res) => {
   }
 };
 
+/**
+ * PUT /api/posts/:id
+ * Update post content — only the original author may edit.
+ */
 const updatePost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
@@ -279,6 +308,10 @@ const updatePost = async (req, res) => {
   }
 };
 
+/**
+ * DELETE /api/posts/:id
+ * Delete a post — allowed for the author or the group creator.
+ */
 const deletePost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
@@ -307,6 +340,10 @@ const deletePost = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/posts/:id/comments
+ * Add a comment — requires group membership and non-empty content.
+ */
 const addComment = async (req, res) => {
   try {
     const { content } = req.body;
@@ -371,6 +408,10 @@ const addComment = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/posts/:id/like
+ * Toggle like on a post — membership required; uses $addToSet / $pull for atomic updates.
+ */
 const toggleLike = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);

@@ -1,5 +1,8 @@
 const mongoose = require('mongoose');
 
+/**
+ * Nested comment document — stored as a subdocument array on each Post.
+ */
 const commentSchema = new mongoose.Schema(
   {
     content: {
@@ -21,6 +24,10 @@ const commentSchema = new mongoose.Schema(
   { _id: true }
 );
 
+/**
+ * Post schema — study content published inside a group (questions, summaries, exam prep).
+ * Relationships: creator → User, group → Group; comments and likes are embedded / referenced lists.
+ */
 const postSchema = new mongoose.Schema(
   {
     title: {
@@ -36,6 +43,7 @@ const postSchema = new mongoose.Schema(
       trim: true,
       minlength: [2, 'התוכן קצר מדי'],
     },
+    // Constrained vocabulary used for filtering and search
     type: {
       type: String,
       enum: {
@@ -44,6 +52,7 @@ const postSchema = new mongoose.Schema(
       },
       required: [true, 'סוג פוסט הוא שדה חובה'],
     },
+    // Optional media / link attached to the post
     attachmentUrl: {
       type: String,
       trim: true,
@@ -55,6 +64,7 @@ const postSchema = new mongoose.Schema(
       default: '',
     },
     comments: [commentSchema],
+    // Users who liked this post (ObjectId list; length = likes count)
     likes: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -75,6 +85,7 @@ const postSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Normalize populated or raw ObjectId refs to a string for comparisons
 const refId = (ref) => {
   if (!ref) return null;
   if (typeof ref === 'object' && ref._id) return ref._id.toString();
@@ -100,6 +111,7 @@ const mapComment = (comment) => ({
   creator: mapCreator(comment.creator),
 });
 
+// Client-facing post DTO including engagement flags for the current user
 postSchema.methods.toSafeObject = function toSafeObject(currentUserId) {
   const attachmentUrl =
     this.attachmentUrl || this.videoUrl || this.linkUrl || '';
