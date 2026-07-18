@@ -164,6 +164,27 @@ const getFeed = async (req, res) => {
 };
 
 /**
+ * GET /api/posts/mine
+ * Posts authored by the authenticated user only, newest first.
+ */
+const getMyPosts = async (req, res) => {
+  try {
+    const posts = await populatePost(
+      Post.find({ creator: req.user._id }).sort({ createdAt: -1 })
+    );
+
+    return res.status(200).json({
+      success: true,
+      count: posts.length,
+      posts: posts.map((p) => p.toSafeObject(req.user._id)),
+    });
+  } catch (error) {
+    console.error('Get my posts error:', error);
+    return res.status(500).json({ success: false, message: 'שגיאת שרת בשליפת הפוסטים שלך' });
+  }
+};
+
+/**
  * GET /api/posts/search
  * Multi-parameter search (group, type, date range) with private-group access checks.
  */
@@ -453,6 +474,7 @@ const toggleLike = async (req, res) => {
 module.exports = {
   createPost,
   getFeed,
+  getMyPosts,
   searchPosts,
   getPostsByGroup,
   getPostById,

@@ -2,6 +2,7 @@ const express = require('express');
 const {
   createPost,
   getFeed,
+  getMyPosts,
   searchPosts,
   getPostsByGroup,
   getPostById,
@@ -17,6 +18,8 @@ const router = express.Router();
 router.use(protect);
 
 router.get('/feed', getFeed);
+// Static routes must be registered before the dynamic '/:id' route
+router.get('/mine', getMyPosts);
 router.get('/search', searchPosts);
 router.get('/group/:groupId', getPostsByGroup);
 router.post('/', createPost);

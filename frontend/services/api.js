@@ -88,6 +88,11 @@ export const fetchFeed = async () => {
   return data;
 };
 
+export const fetchMyPosts = async () => {
+  const { data } = await api.get('/posts/mine');
+  return data;
+};
+
 export const searchPosts = async (params) => {
   const { data } = await api.get('/posts/search', { params });
   return data;

@@ -13,8 +13,14 @@ import AppHeader from '../components/AppHeader';
 import PostCard from '../components/PostCard';
 import EditPostModal from '../components/EditPostModal';
 import UserAvatar from '../components/UserAvatar';
-import { fetchFeed, deletePost, updatePost, addComment, toggleLike } from '../services/api';
+import { fetchFeed, fetchMyPosts, deletePost, updatePost, addComment, toggleLike } from '../services/api';
 import { COLORS, FONT_FAMILY, RADIUS, SHADOW, SPACING } from '../constants/theme';
+
+// Feed display modes: full feed vs. only the authenticated user's posts
+const FEED_MODES = {
+  all: 'all',
+  mine: 'mine',
+};
 
 const FeedScreen = ({
   user,
@@ -31,6 +37,7 @@ const FeedScreen = ({
   const [refreshing, setRefreshing] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [feedMode, setFeedMode] = useState(FEED_MODES.all);
 
   const userId = user?.id || user?._id;
 
@@ -41,9 +48,10 @@ const FeedScreen = ({
     if (searchActive) onPostsChange?.(next);
   };
 
+  // Loads data for the currently selected feed mode (all / mine)
   const loadFeed = useCallback(async () => {
     try {
-      const response = await fetchFeed();
+      const response = feedMode === FEED_MODES.mine ? await fetchMyPosts() : await fetchFeed();
       if (response.success) syncPosts(response.posts || []);
     } catch (error) {
       Alert.alert('שגיאה', error.response?.data?.message || 'לא ניתן לטעון את הפיד');
@@ -51,7 +59,7 @@ const FeedScreen = ({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [searchActive]);
+  }, [searchActive, feedMode]);
 
   React.useEffect(() => {
     if (!searchActive) loadFeed();
@@ -68,6 +76,12 @@ const FeedScreen = ({
     if (searchActive) return;
     setRefreshing(true);
     loadFeed();
+  };
+
+  const handleModeChange = (mode) => {
+    if (mode === feedMode) return;
+    setFeedMode(mode);
+    setLoading(true);
   };
 
   const handleEditPost = async (form) => {
@@ -155,7 +169,30 @@ const FeedScreen = ({
             <Text style={styles.clearSearch}>נקה</Text>
           </TouchableOpacity>
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.modeWrap}>
+          <View style={styles.modeSegment}>
+            <TouchableOpacity
+              style={[styles.modeBtn, feedMode === FEED_MODES.mine && styles.modeBtnActive]}
+              onPress={() => handleModeChange(FEED_MODES.mine)}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.modeText, feedMode === FEED_MODES.mine && styles.modeTextActive]}>
+                הפוסטים שלי
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modeBtn, feedMode === FEED_MODES.all && styles.modeBtnActive]}
+              onPress={() => handleModeChange(FEED_MODES.all)}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.modeText, feedMode === FEED_MODES.all && styles.modeTextActive]}>
+                כל הפוסטים
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <ScrollView
         style={styles.scroll}
@@ -180,9 +217,15 @@ const FeedScreen = ({
           <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />
         ) : displayPosts.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>אין פוסטים להצגה</Text>
+            <Text style={styles.emptyTitle}>
+              {!searchActive && feedMode === FEED_MODES.mine
+                ? 'עדיין לא פרסמת פוסטים'
+                : 'אין פוסטים להצגה'}
+            </Text>
             <Text style={styles.emptyText}>
-              הצטרף/י לקבוצות לימוד ופרסם/י תוכן — כאן יופיעו הפוסטים הכי חמים!
+              {!searchActive && feedMode === FEED_MODES.mine
+                ? 'פרסם/י פוסט ראשון באחת מהקבוצות שלך — הוא יופיע כאן'
+                : 'הצטרף/י לקבוצות לימוד ופרסם/י תוכן — כאן יופיעו הפוסטים הכי חמים!'}
             </Text>
           </View>
         ) : (
@@ -235,6 +278,45 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.error,
     writingDirection: 'rtl',
+  },
+  modeWrap: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  modeSegment: {
+    flexDirection: 'row-reverse',
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.lg,
+    padding: 4,
+    maxWidth: 760,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  modeBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+  },
+  modeBtnActive: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOW.search,
+  },
+  modeText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+    writingDirection: 'rtl',
+    fontFamily: FONT_FAMILY,
+  },
+  modeTextActive: {
+    color: COLORS.primary,
+    fontWeight: '600',
   },
   scroll: { flex: 1 },
   content: {
